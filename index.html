@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Family Meal Planner</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #faf9f6;
+  --surface: #ffffff;
+  --surface-alt: #f5f3ef;
+  --border: #e5e1d8;
+  --text: #2c2c2c;
+  --text-secondary: #6b6560;
+  --accent: #d97706;
+  --accent-light: #fef3c7;
+  --accent-hover: #b45309;
+  --green: #059669;
+  --green-light: #d1fae5;
+  --red: #dc2626;
+  --red-light: #fee2e2;
+  --blue: #2563eb;
+  --blue-light: #dbeafe;
+  --purple: #7c3aed;
+  --purple-light: #ede9fe;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+button { cursor:pointer; font-family:inherit; border:none; }
+.app { max-width:900px; margin:0 auto; padding:12px; }
+.header { text-align:center; padding:16px 0 8px; }
+.header h1 { font-size:1.5rem; font-weight:700; color:var(--text); }
+.header p { font-size:0.82rem; color:var(--text-secondary); margin-top:2px; }
+.tabs { display:flex; gap:4px; border-bottom:2px solid var(--border); margin:12px 0; padding-bottom:0; }
+.tab { padding:8px 16px; font-size:0.85rem; font-weight:600; color:var(--text-secondary); background:none; border-bottom:2px solid transparent; margin-bottom:-2px; transition:all 0.2s; }
+.tab:hover { color:var(--text); }
+.tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+.generate-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px 0; flex-wrap:wrap; }
+.btn { padding:8px 16px; border-radius:var(--radius); font-size:0.85rem; font-weight:600; transition:all 0.15s; }
+.btn-primary { background:var(--accent); color:white; }
+.btn-primary:hover { background:var(--accent-hover); }
+.btn-secondary { background:var(--surface); color:var(--text); border:1px solid var(--border); }
+.btn-secondary:hover { background:var(--surface-alt); }
+.btn-sm { padding:5px 10px; font-size:0.78rem; }
+.btn-icon { width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; background:var(--surface); border:1px solid var(--border); font-size:1rem; }
+.btn-icon:hover { background:var(--surface-alt); }
+.btn-danger { background:var(--red-light); color:var(--red); }
+.btn-magic { background:linear-gradient(135deg,#7c3aed,#6366f1); color:white; }
+.btn-magic:hover { background:linear-gradient(135deg,#6d28d9,#4f46e5); }
+.week-grid { display:flex; flex-direction:column; gap:10px; }
+.meal-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; box-shadow:var(--shadow); transition:all 0.15s; }
+.meal-card:hover { box-shadow:var(--shadow-lg); }
+.meal-card.ai-meal { border-left:3px solid var(--purple); }
+.meal-card-header { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+.meal-day { font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:var(--accent); }
+.meal-day.sunday { color:var(--purple); }
+.meal-title { font-size:1rem; font-weight:600; margin:4px 0; }
+.meal-source { font-size:0.78rem; color:var(--blue); text-decoration:none; }
+.meal-source:hover { text-decoration:underline; }
+.meal-meta { display:flex; gap:12px; margin-top:6px; font-size:0.78rem; color:var(--text-secondary); flex-wrap:wrap; }
+.meal-meta span { display:flex; align-items:center; gap:3px; }
+.meal-why { font-size:0.8rem; color:var(--text-secondary); margin-top:6px; padding:6px 8px; background:var(--green-light); border-radius:6px; }
+.swap-note { font-size:0.78rem; color:var(--red); margin-top:4px; padding:4px 8px; background:var(--red-light); border-radius:6px; font-weight:500; }
+.meal-actions { display:flex; gap:4px; flex-shrink:0; }
+.meal-side { font-size:0.78rem; color:var(--text-secondary); margin-top:6px; font-style:italic; }
+.notes-area { margin-top:8px; }
+.notes-area textarea { width:100%; padding:6px 8px; border:1px solid var(--border); border-radius:6px; font-size:0.8rem; font-family:inherit; resize:vertical; min-height:36px; }
+.notes-area textarea:focus { outline:none; border-color:var(--accent); }
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:100; display:flex; align-items:center; justify-content:center; padding:16px; }
+.modal { background:var(--surface); border-radius:var(--radius); max-width:700px; width:100%; max-height:85vh; overflow-y:auto; box-shadow:var(--shadow-lg); }
+.modal-header { padding:16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start; position:sticky; top:0; background:var(--surface); z-index:1; border-radius:var(--radius) var(--radius) 0 0; }
+.modal-body { padding:16px; }
+.modal h2 { font-size:1.15rem; }
+.modal h3 { font-size:0.9rem; font-weight:700; margin:14px 0 6px; color:var(--text); text-transform:uppercase; letter-spacing:0.3px; }
+.modal h3:first-child { margin-top:0; }
+.ingredient-group { margin-bottom:10px; }
+.ingredient-group h4 { font-size:0.82rem; font-weight:600; color:var(--accent); margin-bottom:3px; }
+.ingredient-group ul { list-style:none; padding-left:0; }
+.ingredient-group li { font-size:0.82rem; padding:2px 0; color:var(--text); }
+.ingredient-group li::before { content:"• "; color:var(--accent); font-weight:bold; }
+.instructions ol { padding-left:20px; }
+.instructions li { font-size:0.85rem; padding:4px 0; line-height:1.6; }
+.shopping-section { margin-bottom:16px; }
+.shopping-section h3 { font-size:0.88rem; font-weight:700; color:var(--accent); padding:6px 0; border-bottom:1px solid var(--border); margin-bottom:6px; }
+.shopping-item { display:flex; align-items:center; gap:8px; padding:4px 0; font-size:0.85rem; }
+.shopping-item input[type="checkbox"] { accent-color:var(--accent); }
+.shopping-item.checked { text-decoration:line-through; color:var(--text-secondary); }
+.history-item { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:6px; }
+.history-item .meta { font-size:0.78rem; color:var(--text-secondary); }
+.history-item .title { font-weight:600; font-size:0.88rem; }
+.export-bar { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+.swap-panel { background:var(--surface-alt); border:1px solid var(--border); border-radius:var(--radius); padding:12px; margin-top:8px; }
+.swap-option { display:flex; justify-content:space-between; align-items:center; padding:8px; background:var(--surface); border:1px solid var(--border); border-radius:6px; margin-bottom:6px; cursor:pointer; transition:all 0.15s; }
+.swap-option:hover { border-color:var(--accent); background:var(--accent-light); }
+.ai-loading { text-align:center; padding:16px; color:var(--purple); font-size:0.85rem; }
+.ai-loading .spinner { display:inline-block; width:18px; height:18px; border:2px solid var(--purple-light); border-top-color:var(--purple); border-radius:50%; animation:spin 0.8s linear infinite; margin-right:8px; vertical-align:middle; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.ai-badge { display:inline-block; font-size:0.65rem; font-weight:700; background:var(--purple-light); color:var(--purple); padding:1px 6px; border-radius:4px; margin-left:6px; vertical-align:middle; }
+.toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#333; color:white; padding:10px 20px; border-radius:var(--radius); font-size:0.85rem; z-index:200; opacity:0; transition:opacity 0.3s; pointer-events:none; }
+.toast.show { opacity:1; }
+.empty-state { text-align:center; padding:40px 20px; color:var(--text-secondary); }
+.empty-state .icon { font-size:2.5rem; margin-bottom:8px; }
+.empty-state p { font-size:0.9rem; }
+.recipe-count { font-size:0.75rem; color:var(--text-secondary); background:var(--surface-alt); padding:3px 8px; border-radius:12px; }
+@media(max-width:600px) {
+  .header h1 { font-size:1.25rem; }
+  .tabs { overflow-x:auto; }
+  .generate-bar { flex-direction:column; align-items:stretch; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== RECIPE DATABASE (53 curated recipes) =====
+const RECIPES = [
+  // ===================== WEEKNIGHT MEALS =====================
+  {
+    id:'korean-turkey-bowls', title:'Korean-Inspired Ground Turkey Bowls', source:'Serious Eats',
+    url:'https://www.seriouseats.com/korean-marinated-chicken-bowls-recipe',
+    type:'weeknight', cuisine:'Korean', protein:'turkey', activeTime:20, totalTime:30,
+    whyItWorks:'Ground turkey instead of beef respects Isabel\'s no-red-meat rule; the sweet-savory gochujang sauce is kid-approved at medium heat.',
+    swapNote:null, suggestedSide:'Cucumber-sesame salad + clementine slices',
+    ingredients:{
+      'Proteins':['1.5 lbs ground turkey'],
+      'Produce':['4 green onions, sliced','2 cloves garlic, minced','1 tbsp fresh ginger, grated','1 head butter lettuce (optional wraps)','1 cup shredded carrots'],
+      'Pantry':['3 tbsp gochujang','2 tbsp soy sauce','1 tbsp rice vinegar','1 tbsp sesame oil','1 tbsp brown sugar','4 cups cooked white rice'],
+      'Toppings':['Sesame seeds','Sliced scallions']
+    },
+    instructions:['Cook rice according to package directions.','Heat sesame oil in a large skillet over medium-high heat. Add ground turkey, breaking it apart, and cook until browned — about 6 minutes.','Add garlic and ginger, cook 1 minute until fragrant.','Stir in gochujang, soy sauce, rice vinegar, and brown sugar. Simmer 3 minutes until sauce thickens and coats the turkey.','Toss in shredded carrots and half the green onions, stir 1 minute.','Serve over rice, topped with remaining scallions and sesame seeds.']
+  },
+  {
+    id:'sheet-pan-chicken-fajitas', title:'Sheet Pan Chicken Fajitas', source:'The Kitchn',
+    url:'https://www.thekitchn.com/recipe-sheet-pan-chicken-fajitas-231967',
+    type:'weeknight', cuisine:'Mexican', protein:'chicken', activeTime:15, totalTime:35,
+    whyItWorks:'All chicken, no red meat. Bell peppers and onions roast hands-off while you set the table. Corn tortillas make it fun for kids to build their own.',
+    swapNote:null, suggestedSide:'Simple green salad with lime dressing + apple slices',
+    ingredients:{
+      'Proteins':['1.5 lbs boneless skinless chicken thighs, sliced into strips'],
+      'Produce':['3 bell peppers (mixed colors), sliced','1 large red onion, sliced','2 limes','1 avocado','Fresh cilantro'],
+      'Pantry':['2 tbsp olive oil','1 tbsp chili powder','1 tsp cumin','1 tsp garlic powder','1/2 tsp smoked paprika','Salt and pepper','8 flour or corn tortillas'],
+      'Dairy & Toppings':['1/2 cup sour cream','1/2 cup shredded Mexican cheese']
+    },
+    instructions:['Preheat oven to 425°F. Line a large sheet pan with parchment.','Toss chicken strips with olive oil, chili powder, cumin, garlic powder, smoked paprika, salt and pepper.','Spread chicken, peppers, and onion on the sheet pan in a single layer.','Roast 20-25 minutes, tossing halfway, until chicken is cooked through and veggies are slightly charred.','Warm tortillas in a dry skillet or microwave.','Serve family-style with lime wedges, avocado, sour cream, cheese, and cilantro.']
+  },
+  {
+    id:'crispy-tofu-veggie-stirfry', title:'Crispy Tofu & Vegetable Stir-Fry', source:'The Kitchn',
+    url:'https://www.thekitchn.com/how-to-stir-fry-tofu-226734',
+    type:'weeknight', cuisine:'Asian', protein:'tofu', activeTime:25, totalTime:35,
+    whyItWorks:'Fully vegetarian, no allergen concerns. Pressing and pan-frying the tofu makes it crispy enough that even tofu skeptics enjoy it. Medium-spice sauce.',
+    swapNote:null, suggestedSide:'Edamame + sliced mango',
+    ingredients:{
+      'Proteins':['2 blocks (14 oz each) extra-firm tofu, pressed and cubed'],
+      'Produce':['2 cups broccoli florets','1 red bell pepper, diced','1 cup snap peas','3 cloves garlic, minced','1 tbsp fresh ginger, grated'],
+      'Pantry':['3 tbsp soy sauce','1 tbsp hoisin sauce','1 tbsp rice vinegar','1 tsp sriracha','1 tbsp cornstarch','3 tbsp vegetable oil','4 cups cooked jasmine rice'],
+      'Toppings':['Sesame seeds','Sliced scallions']
+    },
+    instructions:['Press tofu for 15 minutes, then cut into 3/4-inch cubes. Toss with 1 tbsp cornstarch.','Heat 2 tbsp oil in a large non-stick skillet over medium-high. Cook tofu 8-10 minutes, turning occasionally, until golden and crispy on all sides. Remove and set aside.','In the same pan, add remaining oil. Stir-fry broccoli, bell pepper, and snap peas for 4 minutes.','Add garlic and ginger, cook 30 seconds.','Whisk together soy sauce, hoisin, rice vinegar, and sriracha. Pour over vegetables and toss.','Return tofu to pan, toss to coat. Serve over jasmine rice with sesame seeds and scallions.']
+  },
+  {
+    id:'chicken-tikka-bowls', title:'Chicken Tikka Masala Bowls', source:'The Kitchn',
+    url:'https://www.thekitchn.com/chicken-tikka-masala-recipe-23686912',
+    type:'weeknight', cuisine:'Indian', protein:'chicken', activeTime:25, totalTime:40,
+    whyItWorks:'Chicken-based, naturally pork- and beef-free. The yogurt-marinated chicken is tender and mild enough for kids; adults can add extra chili flakes.',
+    swapNote:null, suggestedSide:'Naan wedges + sliced cucumbers with a squeeze of lemon',
+    ingredients:{
+      'Proteins':['1.5 lbs boneless skinless chicken thighs, cut into chunks'],
+      'Produce':['1 large onion, diced','3 cloves garlic, minced','1 tbsp fresh ginger, grated','Fresh cilantro'],
+      'Pantry':['1 can (14 oz) crushed tomatoes','2 tbsp garam masala','1 tsp turmeric','1 tsp cumin','2 tbsp vegetable oil','4 cups cooked basmati rice'],
+      'Dairy':['1/2 cup plain yogurt','1/2 cup heavy cream']
+    },
+    instructions:['Marinate chicken chunks in yogurt with 1 tbsp garam masala, salt, and pepper for at least 10 minutes.','Heat oil in a large deep skillet over medium-high. Cook chicken pieces 5-6 minutes until browned. Remove and set aside.','In the same pan, cook onion until softened, about 4 minutes. Add garlic, ginger, remaining garam masala, turmeric, and cumin; cook 1 minute.','Add crushed tomatoes, bring to a simmer, and cook 10 minutes.','Stir in heavy cream and return chicken to the pan. Simmer 5 minutes until chicken is cooked through and sauce is creamy.','Serve over basmati rice, garnished with fresh cilantro.']
+  },
+  {
+    id:'black-bean-tacos', title:'Black Bean Tacos with Lime Crema', source:'Smitten Kitchen',
+    url:'https://smittenkitchen.com/2009/02/crispy-black-bean-tacos-with-feta-and-slaw/',
+    type:'weeknight', cuisine:'Mexican', protein:'vegetarian', activeTime:15, totalTime:25,
+    whyItWorks:'Fully vegetarian — no meat concerns at all. Quick assembly, and kids love building their own tacos. The lime crema adds brightness without heat.',
+    swapNote:null, suggestedSide:'Jicama sticks with lime + orange wedges',
+    ingredients:{
+      'Proteins':['2 cans (15 oz each) black beans, drained and rinsed'],
+      'Produce':['1 cup corn kernels (fresh or frozen)','1 avocado, diced','1/2 cup cherry tomatoes, halved','1/4 red onion, finely diced','1 lime','Fresh cilantro','2 cups shredded lettuce'],
+      'Pantry':['1 tbsp olive oil','1 tsp cumin','1 tsp chili powder','1/2 tsp garlic powder','Salt and pepper','8-10 small corn tortillas'],
+      'Dairy':['1/2 cup sour cream','1/2 cup shredded cheddar or Monterey Jack']
+    },
+    instructions:['Heat olive oil in a skillet. Add black beans, corn, cumin, chili powder, and garlic powder. Cook 5 minutes, mashing some beans with a fork for texture.','Mix sour cream with juice of half a lime and a pinch of salt for the crema.','Warm tortillas in a dry skillet until pliable.','Set up a taco bar: beans, lettuce, tomatoes, avocado, onion, cheese, lime crema, and cilantro.','Let everyone build their own tacos.']
+  },
+  {
+    id:'teriyaki-chicken-broccoli', title:'Teriyaki Chicken with Broccoli', source:'The Kitchn',
+    url:'https://www.thekitchn.com/teriyaki-chicken-bowl-recipe-23309971',
+    type:'weeknight', cuisine:'Japanese', protein:'chicken', activeTime:20, totalTime:30,
+    whyItWorks:'Classic kid-friendly flavor. Chicken thighs stay juicy with the sweet teriyaki glaze. No fish sauce means no seafood worries for Leo.',
+    swapNote:null, suggestedSide:'Steamed edamame + sliced strawberries',
+    ingredients:{
+      'Proteins':['1.5 lbs boneless skinless chicken thighs'],
+      'Produce':['4 cups broccoli florets','3 cloves garlic, minced','1 tbsp fresh ginger, grated','2 green onions, sliced'],
+      'Pantry':['1/4 cup soy sauce','2 tbsp mirin','2 tbsp honey','1 tbsp rice vinegar','1 tbsp cornstarch + 2 tbsp water (slurry)','1 tbsp vegetable oil','4 cups cooked white rice'],
+      'Toppings':['Sesame seeds']
+    },
+    instructions:['Whisk together soy sauce, mirin, honey, and rice vinegar for the teriyaki sauce.','Heat oil in a large skillet over medium-high. Season chicken thighs with salt and pepper, cook 5-6 minutes per side until golden and cooked through. Remove and slice.','In the same pan, stir-fry broccoli 3-4 minutes. Add garlic and ginger, cook 30 seconds.','Pour teriyaki sauce into the pan, bring to a simmer. Add cornstarch slurry and stir until sauce thickens.','Return sliced chicken to pan, toss everything to coat.','Serve over rice topped with sesame seeds and scallions.']
+  },
+  {
+    id:'med-chicken-orzo', title:'Mediterranean Chicken & Orzo', source:'Half Baked Harvest',
+    url:'https://www.halfbakedharvest.com/one-skillet-greek-chicken-and-orzo/',
+    type:'weeknight', cuisine:'Mediterranean', protein:'chicken', activeTime:20, totalTime:35,
+    whyItWorks:'One-pot meal — minimal cleanup on a weeknight. Sun-dried tomatoes and olives give Mediterranean flavor without heat. Chicken keeps it Isabel-friendly.',
+    swapNote:null, suggestedSide:'Baby spinach salad with feta + grapes',
+    ingredients:{
+      'Proteins':['1.5 lbs boneless skinless chicken breasts, cut into pieces'],
+      'Produce':['1 pint cherry tomatoes','1 lemon (zest and juice)','4 cups baby spinach','3 cloves garlic, minced','Fresh basil'],
+      'Pantry':['1.5 cups orzo pasta','3 cups chicken broth','1/3 cup sun-dried tomatoes, chopped','1/4 cup kalamata olives, halved','2 tbsp olive oil','1 tsp dried oregano','Salt and pepper'],
+      'Dairy':['1/2 cup crumbled feta cheese']
+    },
+    instructions:['Heat olive oil in a large oven-safe skillet over medium-high. Season chicken with oregano, salt, and pepper. Sear 3 minutes per side. Remove.','Add garlic to the pan, cook 30 seconds. Add orzo, chicken broth, sun-dried tomatoes, and cherry tomatoes. Bring to a boil.','Reduce heat, nestle chicken back in, cover and simmer 12-15 minutes until orzo is tender and chicken is cooked through.','Stir in baby spinach, lemon zest, and lemon juice until spinach wilts.','Top with feta, olives, and fresh basil.']
+  },
+  {
+    id:'thai-basil-chicken', title:'Thai Basil Chicken (Pad Krapow)', source:'Serious Eats',
+    url:'https://www.seriouseats.com/thai-style-chicken-with-basil-pad-krapow-recipe',
+    type:'weeknight', cuisine:'Thai', protein:'chicken', activeTime:20, totalTime:25,
+    whyItWorks:'Ground chicken is fast-cooking and affordable. Thai basil flavor is aromatic, not spicy — reduce the chili for kid-friendly heat.',
+    swapNote:null, suggestedSide:'Cucumber slices with rice vinegar dip + watermelon cubes',
+    ingredients:{
+      'Proteins':['1.5 lbs ground chicken'],
+      'Produce':['4 cloves garlic, minced','1 serrano pepper, minced (reduce for milder)','1 large shallot, thinly sliced','1.5 cups fresh Thai basil leaves (or regular basil)'],
+      'Pantry':['2 tbsp soy sauce','1 tbsp oyster sauce','1 tsp sugar','2 tbsp vegetable oil','4 cups cooked jasmine rice'],
+      'Toppings':['Fried eggs (optional, one per serving)']
+    },
+    instructions:['Heat oil in a wok or large skillet over high heat until smoking.','Add garlic, shallot, and pepper — stir-fry 30 seconds.','Add ground chicken, breaking it apart. Cook 5-6 minutes until browned and cooked through.','Add soy sauce, oyster sauce, and sugar. Toss to coat and cook 2 more minutes.','Remove from heat, fold in Thai basil until wilted.','Serve over jasmine rice, optionally topped with a fried egg.']
+  },
+  {
+    id:'maple-miso-tofu', title:'Maple-Miso Glazed Tofu Bowls', source:'Food52',
+    url:'https://food52.com/recipes/84398-sheet-pan-miso-tofu-recipe-with-brussels-sprouts-apples-arugula',
+    type:'weeknight', cuisine:'Asian-fusion', protein:'tofu', activeTime:20, totalTime:35,
+    whyItWorks:'Tofu-based and fully plant-forward. The sweet maple-miso glaze is umami-rich and kid-approved. Roasting makes the tofu beautifully caramelized.',
+    swapNote:null, suggestedSide:'Steamed edamame + apple slices with peanut butter',
+    ingredients:{
+      'Proteins':['2 blocks (14 oz each) extra-firm tofu, pressed and sliced into planks'],
+      'Produce':['2 cups broccoli florets','1 large sweet potato, diced small','2 green onions, sliced','1 avocado, sliced'],
+      'Pantry':['3 tbsp white miso paste','2 tbsp maple syrup','1 tbsp soy sauce','1 tbsp rice vinegar','1 tbsp sesame oil','2 tbsp olive oil','4 cups cooked brown or white rice'],
+      'Toppings':['Sesame seeds','Pickled ginger (optional)']
+    },
+    instructions:['Preheat oven to 400°F. Toss sweet potato and broccoli with olive oil, salt, and pepper on a sheet pan.','Whisk together miso, maple syrup, soy sauce, rice vinegar, and sesame oil.','Arrange tofu planks on the same sheet pan (or a second one). Brush generously with half the miso-maple glaze.','Roast 25 minutes, flipping tofu halfway and brushing with more glaze.','Assemble bowls: rice, roasted vegetables, glazed tofu, avocado slices.','Drizzle remaining glaze over top, finish with sesame seeds and scallions.']
+  },
+  {
+    id:'chicken-quesadillas', title:'Roasted Veggie & Chicken Quesadillas', source:'Half Baked Harvest',
+    url:'https://www.halfbakedharvest.com/chicken-quesadillas/',
+    type:'weeknight', cuisine:'Mexican', protein:'chicken', activeTime:20, totalTime:30,
+    whyItWorks:'A guaranteed kid-pleaser. Melted cheese plus chicken is comfort food; the roasted veggies sneak in nutrition.',
+    swapNote:null, suggestedSide:'Carrot and celery sticks with ranch + tangerine segments',
+    ingredients:{
+      'Proteins':['2 cups shredded rotisserie chicken'],
+      'Produce':['1 zucchini, diced small','1 red bell pepper, diced','1/2 red onion, diced','1 avocado','Fresh cilantro','1 lime'],
+      'Pantry':['1 tbsp olive oil','1 tsp cumin','1/2 tsp chili powder','Salt and pepper','4 large flour tortillas','Salsa for serving'],
+      'Dairy':['2 cups shredded Monterey Jack or Mexican blend cheese','Sour cream for serving']
+    },
+    instructions:['Heat olive oil in a skillet. Sauté zucchini, bell pepper, and onion with cumin and chili powder for 5 minutes until tender.','Lay out tortillas. On one half of each, spread cheese, chicken, roasted veggies, and more cheese. Fold in half.','Cook quesadillas in a dry skillet over medium heat, 2-3 minutes per side until golden and cheese is melted.','Cut into wedges and serve with salsa, sour cream, and avocado slices.']
+  },
+  {
+    id:'lemon-herb-chicken', title:'Lemon-Herb Chicken Thighs with Roasted Potatoes', source:'Half Baked Harvest',
+    url:'https://www.halfbakedharvest.com/skillet-lemon-pepper-chicken/',
+    type:'weeknight', cuisine:'American', protein:'chicken', activeTime:15, totalTime:40,
+    whyItWorks:'Simple, unfussy flavors that work for everyone. Sheet-pan method means minimal hands-on time. Lemon and herbs are universally kid-friendly.',
+    swapNote:null, suggestedSide:'Mixed green salad + blueberries',
+    ingredients:{
+      'Proteins':['2 lbs bone-in, skin-on chicken thighs (6-8 pieces)'],
+      'Produce':['1.5 lbs baby potatoes, halved','1 lemon, sliced','4 cloves garlic, smashed','Fresh rosemary and thyme sprigs'],
+      'Pantry':['3 tbsp olive oil','1 tsp dried oregano','Salt and pepper']
+    },
+    instructions:['Preheat oven to 425°F.','Toss halved potatoes with 1 tbsp olive oil, salt, and pepper on a large sheet pan. Push to the edges.','Season chicken thighs generously with salt, pepper, and oregano. Place skin-side up in the center of the pan.','Tuck lemon slices, garlic, rosemary, and thyme around the chicken. Drizzle everything with remaining olive oil.','Roast 35-40 minutes until chicken skin is golden and crispy and internal temp reaches 165°F.','Let rest 5 minutes before serving.']
+  },
+  {
+    id:'veggie-fried-rice', title:'Vegetable Fried Rice with Tofu', source:'The Kitchn',
+    url:'https://www.thekitchn.com/how-to-make-the-best-fried-rice-cooking-lessons-from-the-kitchn-171898',
+    type:'weeknight', cuisine:'Chinese', protein:'tofu', activeTime:20, totalTime:25,
+    whyItWorks:'Great for using leftover rice. Tofu adds protein, and kids love the familiar fried-rice format. Endlessly customizable with whatever veggies you have.',
+    swapNote:null, suggestedSide:'Wonton soup (store-bought) + mandarin oranges',
+    ingredients:{
+      'Proteins':['1 block (14 oz) extra-firm tofu, pressed and diced','3 eggs, beaten'],
+      'Produce':['1 cup frozen peas','1 cup diced carrots','3 green onions, sliced','3 cloves garlic, minced','1 tbsp fresh ginger, grated'],
+      'Pantry':['5 cups cooked rice (day-old is best)','3 tbsp soy sauce','1 tbsp sesame oil','2 tbsp vegetable oil','White pepper to taste'],
+      'Toppings':['Sesame seeds']
+    },
+    instructions:['Heat 1 tbsp vegetable oil in a wok over high heat. Cook diced tofu until golden, about 5 minutes. Remove and set aside.','Add remaining oil. Scramble the eggs, breaking into small pieces. Remove.','Stir-fry carrots and peas for 2 minutes. Add garlic and ginger, cook 30 seconds.','Add rice, pressing it flat against the pan to get some crispy bits. Cook 3-4 minutes.','Add soy sauce and sesame oil, toss well. Return tofu and eggs to the pan.','Finish with green onions, sesame seeds, and white pepper.']
+  },
+  {
+    id:'turkey-meatballs-marinara', title:'Turkey Meatballs in Marinara with Spaghetti', source:'Smitten Kitchen',
+    url:'https://smittenkitchen.com/2022/09/turkey-pesto-meatballs-and-orecchiette/',
+    type:'weeknight', cuisine:'Italian', protein:'turkey', activeTime:25, totalTime:40,
+    whyItWorks:'Turkey meatballs instead of beef/pork blend — fully Isabel-approved. Spaghetti and meatballs is a top-tier kid meal.',
+    swapNote:'Uses ground turkey instead of the traditional beef/pork mix.',
+    suggestedSide:'Caesar salad (kid-friendly with croutons) + grapes',
+    ingredients:{
+      'Proteins':['1.5 lbs ground turkey'],
+      'Produce':['3 cloves garlic, minced','Fresh basil and parsley'],
+      'Pantry':['1 jar (24 oz) marinara sauce','1/2 cup breadcrumbs','1 lb spaghetti','2 tbsp olive oil','1 tsp dried Italian seasoning','Salt and pepper'],
+      'Dairy':['1/4 cup grated Parmesan','1 egg']
+    },
+    instructions:['Combine ground turkey, breadcrumbs, egg, Parmesan, Italian seasoning, garlic, salt, and pepper. Mix gently and roll into 1.5-inch meatballs (about 20).','Heat olive oil in a large skillet over medium heat. Brown meatballs on all sides, about 6 minutes total.','Pour marinara sauce over the meatballs, reduce heat to low, cover, and simmer 15 minutes until cooked through.','Meanwhile, cook spaghetti according to package directions. Drain.','Serve meatballs and sauce over spaghetti, topped with fresh basil and extra Parmesan.']
+  },
+  {
+    id:'coconut-curry-chicken', title:'Coconut Curry Chicken', source:'Half Baked Harvest',
+    url:'https://www.halfbakedharvest.com/simple-coconut-chicken-curry/',
+    type:'weeknight', cuisine:'Thai', protein:'chicken', activeTime:20, totalTime:35,
+    whyItWorks:'Coconut milk makes the curry creamy and mild — perfect for medium spice tolerance. All chicken, no seafood.',
+    swapNote:null, suggestedSide:'Naan bread + sliced bananas',
+    ingredients:{
+      'Proteins':['1.5 lbs boneless skinless chicken thighs, cubed'],
+      'Produce':['1 red bell pepper, sliced','1 cup snap peas','1 small onion, diced','3 cloves garlic, minced','1 tbsp fresh ginger, grated','Fresh cilantro and basil','1 lime'],
+      'Pantry':['1 can (14 oz) coconut milk','2 tbsp Thai yellow or red curry paste','1 tbsp soy sauce','1 tsp brown sugar','1 tbsp vegetable oil','4 cups cooked jasmine rice']
+    },
+    instructions:['Heat oil in a large deep skillet over medium-high heat.','Cook chicken pieces until lightly browned, about 4 minutes. Remove and set aside.','Sauté onion 3 minutes. Add garlic, ginger, and curry paste; cook 1 minute until fragrant.','Pour in coconut milk, soy sauce, and brown sugar. Stir and bring to a gentle simmer.','Add bell pepper, snap peas, and chicken. Simmer 10-12 minutes until chicken is cooked and vegetables are tender.','Squeeze in lime juice, top with cilantro and basil. Serve over jasmine rice.']
+  },
+  {
+    id:'honey-garlic-shrimp', title:'Honey Garlic Shrimp with Rice Noodles', source:'The Kitchn',
+    url:'https://www.thekitchn.com/honey-garlic-shrimp-recipe-23633555',
+    type:'weeknight', cuisine:'Asian', protein:'shrimp', activeTime:15, totalTime:25,
+    whyItWorks:'Ultra-fast weeknight meal. The honey-garlic glaze is sweet and savory — a hit with adventurous eaters.',
+    swapNote:'Leo gets fish sticks instead of shrimp (keep some in the freezer).',
+    suggestedSide:'Steamed broccoli + pineapple chunks',
+    ingredients:{
+      'Proteins':['1.5 lbs large shrimp, peeled and deveined','Fish sticks for Leo (from freezer)'],
+      'Produce':['4 cloves garlic, minced','1 tbsp fresh ginger, grated','2 green onions, sliced','1 lime'],
+      'Pantry':['3 tbsp honey','2 tbsp soy sauce','1 tbsp rice vinegar','1 tsp sriracha','1 tbsp butter','8 oz rice noodles','1 tbsp vegetable oil'],
+      'Toppings':['Sesame seeds','Chopped peanuts (optional)','Fresh cilantro']
+    },
+    instructions:['Cook rice noodles according to package. Drain and set aside. Start Leo\'s fish sticks in the oven per package directions.','Whisk together honey, soy sauce, rice vinegar, and sriracha.','Heat oil and butter in a large skillet over medium-high heat.','Add shrimp in a single layer, cook 2 minutes per side until pink.','Add garlic and ginger, cook 30 seconds. Pour in honey-garlic sauce.','Toss shrimp in sauce for 1 minute until glazed. Serve over rice noodles with lime wedges.']
+  },
+  {
+    id:'chicken-burrito-bowls', title:'Chicken Burrito Bowls', source:'The Kitchn',
+    url:'https://www.thekitchn.com/burrito-bowl-recipe-23564442',
+    type:'weeknight', cuisine:'Mexican', protein:'chicken', activeTime:20, totalTime:35,
+    whyItWorks:'DIY assembly means everyone gets exactly what they want. Chicken is Isabel-safe, and there\'s nothing here kids won\'t eat.',
+    swapNote:null, suggestedSide:'Tortilla chips with guacamole + mixed berries',
+    ingredients:{
+      'Proteins':['1.5 lbs boneless skinless chicken breasts'],
+      'Produce':['1 can (15 oz) black beans, drained','1 cup corn kernels','1 avocado, sliced','1 cup cherry tomatoes, halved','1/4 red onion, diced','2 limes','Fresh cilantro','Shredded lettuce'],
+      'Pantry':['2 tbsp olive oil','1 tbsp chili powder','1 tsp cumin','1 tsp garlic powder','1 tsp smoked paprika','Salt and pepper','4 cups cooked rice'],
+      'Dairy':['Sour cream','Shredded cheese']
+    },
+    instructions:['Season chicken with chili powder, cumin, garlic powder, smoked paprika, salt, and pepper.','Heat olive oil in a grill pan or skillet over medium-high. Cook chicken 6-7 minutes per side until cooked through. Rest 5 minutes, then slice.','Stir lime juice and chopped cilantro into cooked rice.','Warm black beans and corn in a small pot.','Assemble bowls: cilantro-lime rice, sliced chicken, beans, corn, lettuce, tomatoes, avocado.','Top with salsa, sour cream, cheese, and extra lime.']
+  },
+  {
+    id:'sesame-noodles-tofu', title:'Cold Sesame Noodles with Crispy Tofu', source:'Smitten Kitchen',
+    url:'https://smittenkitchen.com/2008/04/peanut-sesame-noodles/',
+    type:'weeknight', cuisine:'Chinese', protein:'tofu', activeTime:20, totalTime:30,
+    whyItWorks:'Peanut-sesame sauce is universally loved. Served cold or room temp — great for warm evenings. Tofu adds protein without any meat concerns.',
+    swapNote:null, suggestedSide:'Cucumber spears + pear slices',
+    ingredients:{
+      'Proteins':['1 block (14 oz) extra-firm tofu, pressed and cubed'],
+      'Produce':['1 English cucumber, julienned','2 carrots, julienned or shredded','3 green onions, sliced','Fresh cilantro'],
+      'Pantry':['12 oz spaghetti or lo mein noodles','1/4 cup peanut butter','3 tbsp soy sauce','2 tbsp sesame oil','1 tbsp rice vinegar','1 tbsp honey','1 tsp sriracha','1 tbsp vegetable oil','2 tbsp warm water'],
+      'Toppings':['Sesame seeds','Chopped roasted peanuts','Lime wedges']
+    },
+    instructions:['Cook noodles according to package. Drain, rinse with cold water, and toss with 1 tsp sesame oil.','Pan-fry tofu cubes in vegetable oil over medium-high heat until golden and crispy, about 8 minutes.','Whisk together peanut butter, soy sauce, remaining sesame oil, rice vinegar, honey, sriracha, and warm water until smooth.','Toss cold noodles with the peanut sauce, cucumber, and carrots.','Top with crispy tofu, scallions, cilantro, peanuts, and sesame seeds. Serve with lime wedges.']
+  },
+  {
+    id:'greek-sheet-pan-chicken', title:'Greek Chicken & Vegetable Sheet Pan', source:'The Kitchn',
+    url:'https://www.thekitchn.com/sheet-pan-greek-chicken-recipe-23707450',
+    type:'weeknight', cuisine:'Mediterranean', protein:'chicken', activeTime:15, totalTime:40,
+    whyItWorks:'One pan, minimal cleanup. Bright lemon-oregano flavors are crowd-pleasing and not at all spicy. Roasted veggies get caramelized and sweet.',
+    swapNote:null, suggestedSide:'Hummus with pita chips + grapes',
+    ingredients:{
+      'Proteins':['2 lbs bone-in chicken thighs'],
+      'Produce':['1 pint cherry tomatoes','1 large zucchini, chunked','1 red onion, cut into wedges','1 lemon','4 cloves garlic, smashed','Fresh oregano or 1 tsp dried'],
+      'Pantry':['3 tbsp olive oil','1 tsp dried oregano','Salt and pepper'],
+      'Dairy':['1/2 cup crumbled feta cheese','Tzatziki for serving (store-bought is fine)']
+    },
+    instructions:['Preheat oven to 425°F.','Toss zucchini, cherry tomatoes, red onion, and garlic with 1 tbsp olive oil, salt, and pepper on a sheet pan.','Season chicken thighs with remaining olive oil, oregano, salt, and pepper. Nestle among the vegetables.','Squeeze half the lemon over everything, then tuck lemon slices onto the pan.','Roast 35 minutes until chicken is golden and cooked through.','Crumble feta over the top and serve with tzatziki.']
+  },
+  {
+    id:'peanut-chicken-wraps', title:'Thai Peanut Chicken Lettuce Wraps', source:'Half Baked Harvest',
+    url:'https://www.halfbakedharvest.com/crispy-thai-chicken-wraps/',
+    type:'weeknight', cuisine:'Thai', protein:'chicken', activeTime:20, totalTime:25,
+    whyItWorks:'Light and fresh but satisfying. Ground chicken cooks fast, and the peanut sauce is the real star. Lettuce wraps are fun for kids to assemble.',
+    swapNote:null, suggestedSide:'Steamed rice on the side + mango slices',
+    ingredients:{
+      'Proteins':['1.5 lbs ground chicken'],
+      'Produce':['1 head butter lettuce, leaves separated','1 cup shredded carrots','1 red bell pepper, finely diced','3 green onions, sliced','3 cloves garlic, minced','1 tbsp fresh ginger, grated','Fresh cilantro and mint','1 lime'],
+      'Pantry':['3 tbsp peanut butter','2 tbsp soy sauce','1 tbsp hoisin sauce','1 tbsp rice vinegar','1 tsp sriracha','1 tsp sesame oil','1 tbsp vegetable oil'],
+      'Toppings':['Chopped roasted peanuts','Sesame seeds']
+    },
+    instructions:['Whisk together peanut butter, soy sauce, hoisin, rice vinegar, sriracha, and sesame oil with 2 tbsp warm water until smooth.','Heat vegetable oil in a large skillet over medium-high. Cook ground chicken, breaking apart, until browned — about 6 minutes.','Add garlic, ginger, bell pepper, and carrots. Cook 2-3 minutes.','Pour peanut sauce over the chicken mixture, toss to coat. Cook 1 more minute.','Spoon filling into butter lettuce cups. Top with scallions, cilantro, mint, peanuts, and a squeeze of lime.']
+  },
+  {
+    id:'med-flatbread', title:'Mediterranean Flatbread with Hummus & Chicken', source:'Food52',
+    url:'https://food52.com/recipes/68133-crispy-mediterranean-flatbread',
+    type:'weeknight', cuisine:'Mediterranean', protein:'chicken', activeTime:20, totalTime:30,
+    whyItWorks:'Pizza-adjacent but more interesting. Hummus base instead of tomato sauce is a nice change. Kids love flatbread.',
+    swapNote:null, suggestedSide:'Greek salad (cucumber, tomato, olive, feta) + strawberries',
+    ingredients:{
+      'Proteins':['1 lb boneless skinless chicken breast, thinly sliced'],
+      'Produce':['1 cup cherry tomatoes, halved','1/2 English cucumber, diced','1/4 red onion, thinly sliced','Fresh parsley and mint','1 lemon'],
+      'Pantry':['4 naan breads or flatbreads','1 cup hummus (store-bought is fine)','2 tbsp olive oil','1 tsp za\'atar or dried oregano','1/2 tsp garlic powder','Salt and pepper'],
+      'Dairy':['1/2 cup crumbled feta']
+    },
+    instructions:['Preheat oven to 400°F.','Season chicken with za\'atar, garlic powder, salt, and pepper. Sear in olive oil over medium-high heat, 3-4 minutes per side. Slice thinly.','Warm flatbreads in the oven for 3-4 minutes.','Spread each flatbread generously with hummus.','Top with sliced chicken, cherry tomatoes, cucumber, red onion, feta.','Drizzle with olive oil and lemon juice. Scatter fresh herbs over top.']
+  },
+  // ===== NEW WEEKNIGHT RECIPES =====
+  {
+    id:'chicken-shawarma-bowls', title:'Chicken Shawarma Rice Bowls', source:'Serious Eats',
+    url:'https://www.seriouseats.com/serious-eats-halal-cart-style-chicken-and-rice-white-sauce-recipe',
+    type:'weeknight', cuisine:'Middle Eastern', protein:'chicken', activeTime:20, totalTime:35,
+    whyItWorks:'Warm spices (cumin, coriander, turmeric) are aromatic but not hot. All chicken. The yogurt-tahini sauce is creamy and cooling — kids dip everything in it.',
+    swapNote:null, suggestedSide:'Pita wedges + sliced cucumbers and cherry tomatoes',
+    ingredients:{
+      'Proteins':['1.5 lbs boneless skinless chicken thighs'],
+      'Produce':['1 small red onion, sliced','2 cups shredded lettuce','1 cucumber, diced','1 cup cherry tomatoes, halved','Fresh parsley','1 lemon'],
+      'Pantry':['2 tsp cumin','1 tsp coriander','1 tsp turmeric','1 tsp paprika','1/2 tsp cinnamon','2 tbsp olive oil','4 cups cooked rice or couscous','Pickled turnips (optional)','Salt and pepper'],
+      'Dairy':['1/2 cup plain yogurt','2 tbsp tahini']
+    },
+    instructions:['Mix cumin, coriander, turmeric, paprika, cinnamon, salt, and pepper. Coat chicken thighs with spice mix and 1 tbsp olive oil.','Heat remaining olive oil in a large skillet over medium-high. Cook chicken 5-6 minutes per side until charred and cooked through. Rest 5 minutes, then slice.','Make sauce: whisk yogurt, tahini, lemon juice, and a pinch of salt.','Assemble bowls: rice, sliced chicken, lettuce, cucumber, tomatoes, red onion.','Drizzle generously with yogurt-tahini sauce and garnish with parsley.']
+  },
+  {
+    id:'turkey-taco-skillet', title:'One-Skillet Turkey Taco Rice', source:'NYT Cooking',
+    url:'https://cooking.nytimes.com/recipes/1023513-one-pot-taco-pasta',
+    type:'weeknight', cuisine:'Mexican', protein:'turkey', activeTime:15, totalTime:30,
+    whyItWorks:'Everything cooks in one pan including the rice — truly minimal cleanup. Ground turkey makes it Isabel-safe. Classic taco flavors that Leo and Zev devour.',
+    swapNote:null, suggestedSide:'Sliced avocado + apple slices',
+    ingredients:{
+      'Proteins':['1.5 lbs ground turkey'],
+      'Produce':['1 small onion, diced','2 cloves garlic, minced','1 can (10 oz) diced tomatoes with green chiles','Fresh cilantro','1 lime'],
+      'Pantry':['1.5 cups long-grain rice','2 cups chicken broth','1 tbsp chili powder','1 tsp cumin','1/2 tsp garlic powder','1 tbsp olive oil','Salt and pepper'],
+      'Dairy':['1 cup shredded cheddar','Sour cream for serving']
+    },
+    instructions:['Heat olive oil in a large deep skillet over medium-high. Cook ground turkey with onion, breaking apart, until browned — about 6 minutes.','Add garlic, chili powder, cumin, and garlic powder. Stir 30 seconds.','Add rice, chicken broth, and diced tomatoes. Stir, bring to a boil.','Reduce heat to low, cover tightly, and cook 18-20 minutes until rice is tender and liquid is absorbed.','Fluff with a fork, top with cheddar, cover 1 minute to melt.','Serve with sour cream, cilantro, and lime wedges.']
+  },
+  {
+    id:'miso-chicken-thighs', title:'Miso-Glazed Chicken Thighs', source:'The Kitchn',
+    url:'https://www.thekitchn.com/roasted-miso-maple-chicken-recipe-23578531',
+    type:'weeknight', cuisine:'Japanese', protein:'chicken', activeTime:15, totalTime:35,
+    whyItWorks:'The sweet-savory miso glaze caramelizes beautifully under the broiler. Only 4 ingredients in the glaze. Kids love the slightly sweet, umami-rich flavor.',
+    swapNote:null, suggestedSide:'Steamed rice + edamame + mandarin slices',
+    ingredients:{
+      'Proteins':['2 lbs bone-in, skin-on chicken thighs'],
+      'Produce':['3 green onions, sliced','1 tbsp fresh ginger, grated','Steamed broccoli or green beans'],
+      'Pantry':['3 tbsp white miso paste','2 tbsp mirin','1 tbsp soy sauce','1 tbsp honey','1 tsp sesame oil','4 cups cooked short-grain rice'],
+      'Toppings':['Sesame seeds']
+    },
+    instructions:['Whisk together miso, mirin, soy sauce, honey, ginger, and sesame oil.','Place chicken thighs skin-side up on a foil-lined sheet pan. Brush half the glaze over the skin.','Broil 6 inches from heat for 8-10 minutes until skin is golden and starting to char.','Flip, brush with remaining glaze, and broil another 6-8 minutes until internal temp reaches 165°F.','Let rest 5 minutes. Serve over rice with steamed vegetables, sliced scallions, and sesame seeds.']
+  },
+  {
+    id:'tofu-banh-mi-bowls', title:'Tofu Banh Mi Bowls', source:'Food52',
+    url:'https://food52.com/recipes/66396-tofu-banh-mi',
+    type:'weeknight', cuisine:'Vietnamese', protein:'tofu', activeTime:25, totalTime:35,
+    whyItWorks:'All the vibrant banh mi flavors without the sandwich fuss. Tofu keeps it meat-free. The quick-pickled veggies are tangy and fun — kids who like pickles will love these.',
+    swapNote:null, suggestedSide:'Prawn crackers (store-bought) + lychee or rambutan',
+    ingredients:{
+      'Proteins':['2 blocks (14 oz each) extra-firm tofu, pressed and sliced'],
+      'Produce':['2 carrots, julienned','1 daikon radish or 4 radishes, thinly sliced','1 English cucumber, sliced','1 jalapeño, thinly sliced (optional)','Fresh cilantro and mint','1 lime'],
+      'Pantry':['3 tbsp soy sauce','1 tbsp hoisin sauce','1 tbsp sriracha','1 tsp sesame oil','2 tbsp vegetable oil','1/4 cup rice vinegar','1 tbsp sugar','4 cups cooked jasmine rice'],
+      'Toppings':['Sriracha mayo (mix sriracha + mayo)']
+    },
+    instructions:['Quick-pickle: toss carrots and radish with rice vinegar, sugar, and a pinch of salt. Let sit while you cook.','Marinate tofu slices in soy sauce, hoisin, and sesame oil for 5 minutes.','Pan-fry tofu in vegetable oil over medium-high heat until crispy, 4-5 minutes per side.','Assemble bowls: rice, crispy tofu, pickled veggies, cucumber, jalapeño.','Top with cilantro, mint, sriracha mayo, and a squeeze of lime.']
+  },
+  {
+    id:'chicken-souvlaki-wraps', title:'Chicken Souvlaki Pita Wraps', source:'The Kitchn',
+    url:'https://www.thekitchn.com/chicken-souvlaki-recipe-23481336',
+    type:'weeknight', cuisine:'Greek', protein:'chicken', activeTime:20, totalTime:35,
+    whyItWorks:'Lemon-oregano marinated chicken is bright and not spicy at all. Wraps are handheld — perfect for kids. Tzatziki is a universally-loved cool dipping sauce.',
+    swapNote:null, suggestedSide:'Greek salad + watermelon cubes',
+    ingredients:{
+      'Proteins':['1.5 lbs boneless skinless chicken breast, cut into 1-inch cubes'],
+      'Produce':['1 lemon (zest and juice)','1 cucumber, diced','1 cup cherry tomatoes, halved','1/4 red onion, thinly sliced','Fresh dill or parsley'],
+      'Pantry':['2 tbsp olive oil','1 tsp dried oregano','1/2 tsp garlic powder','Salt and pepper','4 pita breads','Wooden skewers (optional)'],
+      'Dairy':['1 cup tzatziki (store-bought is fine)','1/2 cup crumbled feta']
+    },
+    instructions:['Marinate chicken cubes in lemon zest, lemon juice, olive oil, oregano, garlic powder, salt, and pepper for 10+ minutes.','Thread onto skewers if using, or just cook loose in a hot skillet.','Cook over medium-high heat 8-10 minutes, turning, until charred and cooked through.','Warm pita breads briefly.','Fill pitas with chicken, tzatziki, cucumber, tomatoes, onion, and feta. Add fresh herbs.']
+  },
+  {
+    id:'aglio-olio-broccoli', title:'Spaghetti Aglio e Olio with Broccoli', source:'Smitten Kitchen',
+    url:'https://smittenkitchen.com/2019/04/cannellini-aglio-e-olio/',
+    type:'weeknight', cuisine:'Italian', protein:'vegetarian', activeTime:20, totalTime:25,
+    whyItWorks:'The ultimate 20-minute pantry meal. Garlic, olive oil, and Parmesan — nothing simpler or more satisfying. Broccoli bulks it up. Completely vegetarian.',
+    swapNote:null, suggestedSide:'White bean and tomato salad + pear slices',
+    ingredients:{
+      'Proteins':['Optional: 1 can (15 oz) white beans, drained (for extra protein)'],
+      'Produce':['3 cups broccoli florets','6 cloves garlic, thinly sliced','1/2 tsp red pepper flakes (reduce for kids)','Fresh parsley','1 lemon'],
+      'Pantry':['1 lb spaghetti','1/3 cup good olive oil','Salt and pepper'],
+      'Dairy':['1/2 cup grated Parmesan']
+    },
+    instructions:['Boil spaghetti in salted water. Add broccoli florets in the last 3 minutes of cooking. Reserve 1 cup pasta water before draining.','Meanwhile, heat olive oil in a large skillet over medium-low. Add sliced garlic and red pepper flakes. Cook gently 3-4 minutes until garlic is golden (not brown).','Add drained pasta and broccoli to the skillet. Toss with tongs, adding pasta water a splash at a time until silky.','Add white beans if using. Toss with Parmesan, lemon juice, and parsley.','Serve with extra Parmesan on top.']
+  },
+  {
+    id:'thai-green-curry-chicken', title:'Thai Green Curry with Chicken', source:'Half Baked Harvest',
+    url:'https://www.halfbakedharvest.com/yellow-chicken-curry/',
+    type:'weeknight', cuisine:'Thai', protein:'chicken', activeTime:20, totalTime:30,
+    whyItWorks:'Coconut milk tames the green curry paste to a medium heat level. Sweet basil and vegetables make it aromatic. Chicken keeps it simple for the whole family.',
+    swapNote:null, suggestedSide:'Steamed jasmine rice + sliced mango',
+    ingredients:{
+      'Proteins':['1.5 lbs boneless skinless chicken breast, sliced thin'],
+      'Produce':['1 small eggplant or 1 zucchini, cubed','1 red bell pepper, sliced','1 cup green beans, trimmed','Thai basil or regular basil','1 lime'],
+      'Pantry':['1 can (14 oz) coconut milk','2-3 tbsp green curry paste','1 tbsp soy sauce','1 tsp brown sugar','1 tbsp vegetable oil','4 cups cooked jasmine rice'],
+      'Dairy':[]
+    },
+    instructions:['Heat oil in a large skillet or wok over medium-high. Cook chicken slices 3-4 minutes until mostly done. Remove.','Add green curry paste to the pan, stir 30 seconds until fragrant.','Pour in coconut milk, stir well. Add eggplant/zucchini, bell pepper, and green beans.','Simmer 8-10 minutes until vegetables are tender.','Return chicken, add soy sauce and brown sugar. Simmer 2 more minutes.','Stir in Thai basil, squeeze lime juice. Serve over jasmine rice.']
+  },
+  {
+    id:'cauliflower-tacos', title:'Roasted Cauliflower Tacos with Chipotle Crema', source:'The Kitchn',
+    url:'https://www.thekitchn.com/recipe-roasted-cauliflower-tacos-240906',
+    type:'weeknight', cuisine:'Mexican', protein:'vegetarian', activeTime:15, totalTime:35,
+    whyItWorks:'Roasted cauliflower gets crispy and caramelized — surprisingly satisfying even for meat-lovers. Fully vegetarian. The smoky chipotle crema ties everything together.',
+    swapNote:null, suggestedSide:'Black bean chips + clementine segments',
+    ingredients:{
+      'Proteins':['1 can (15 oz) black beans, drained (optional)'],
+      'Produce':['1 large head cauliflower, cut into small florets','1 avocado, sliced','1/2 cup pickled red onion','Fresh cilantro','2 limes','Shredded cabbage'],
+      'Pantry':['2 tbsp olive oil','1 tsp cumin','1 tsp smoked paprika','1/2 tsp chili powder','1 chipotle pepper in adobo, minced (or 1 tsp adobo sauce)','8 corn tortillas','Salt and pepper'],
+      'Dairy':['1/2 cup sour cream']
+    },
+    instructions:['Preheat oven to 425°F. Toss cauliflower with olive oil, cumin, smoked paprika, chili powder, salt, and pepper. Spread on a sheet pan.','Roast 25-30 minutes, tossing halfway, until deeply golden and crispy at the edges.','Make chipotle crema: blend sour cream with minced chipotle, lime juice, and a pinch of salt.','Warm tortillas in a dry skillet.','Fill tortillas with roasted cauliflower, shredded cabbage, avocado, pickled onion.','Drizzle with chipotle crema and finish with cilantro and lime.']
+  },
+  {
+    id:'chicken-chickpea-stew', title:'Chicken & Chickpea Stew with Lemon', source:'NYT Cooking',
+    url:'https://cooking.nytimes.com/recipes/1019772-spiced-chickpea-stew-with-coconut-and-turmeric',
+    type:'weeknight', cuisine:'Mediterranean', protein:'chicken', activeTime:15, totalTime:35,
+    whyItWorks:'Hearty and warming without any heavy cream or red meat. Chickpeas add fiber and protein. Lemon and herbs keep it bright — comfort food that doesn\'t weigh you down.',
+    swapNote:null, suggestedSide:'Crusty bread for dipping + green salad + apple slices',
+    ingredients:{
+      'Proteins':['1.5 lbs boneless skinless chicken thighs, cubed'],
+      'Produce':['1 onion, diced','4 cloves garlic, minced','2 cups baby spinach or kale','1 lemon (zest and juice)','Fresh parsley'],
+      'Pantry':['2 cans (15 oz each) chickpeas, drained','1 can (14 oz) diced tomatoes','2 cups chicken broth','1 tsp cumin','1 tsp paprika','1/2 tsp turmeric','2 tbsp olive oil','Salt and pepper']
+    },
+    instructions:['Heat olive oil in a Dutch oven over medium-high. Season and brown chicken pieces, about 5 minutes. Remove.','Sauté onion 3 minutes. Add garlic, cumin, paprika, and turmeric; cook 30 seconds.','Add chickpeas, diced tomatoes, and chicken broth. Bring to a simmer.','Return chicken, cover, and cook 15 minutes until chicken is done.','Stir in spinach and lemon juice. Cook until greens wilt.','Serve in bowls with crusty bread, garnished with parsley and lemon zest.']
+  },
+  {
+    id:'tofu-katsu-curry', title:'Baked Tofu Katsu with Curry Sauce', source:'Food52',
+    url:'https://food52.com/recipes/85625-best-tofu-katsu-recipe',
+    type:'weeknight', cuisine:'Japanese', protein:'tofu', activeTime:25, totalTime:40,
+    whyItWorks:'Japanese curry is naturally mild and slightly sweet — one of the most kid-friendly curry styles. Baking the panko-crusted tofu is easier than frying and still gets crispy.',
+    swapNote:null, suggestedSide:'Steamed white rice + pickled ginger + sliced cucumbers',
+    ingredients:{
+      'Proteins':['2 blocks (14 oz each) extra-firm tofu, pressed and sliced into thick planks'],
+      'Produce':['1 onion, diced','2 carrots, diced','1 potato, peeled and diced small','2 cloves garlic, minced'],
+      'Pantry':['1 cup panko breadcrumbs','1/4 cup flour','2 tbsp vegetable oil','2 tbsp Japanese curry powder (or blocks like S&B Golden Curry)','2 cups vegetable broth','1 tbsp soy sauce','4 cups cooked short-grain rice'],
+      'Dairy':['1 egg, beaten']
+    },
+    instructions:['Preheat oven to 425°F. Line a sheet pan with parchment.','Dredge tofu planks in flour, dip in beaten egg, coat in panko. Place on sheet pan, spray or drizzle with oil.','Bake 20-25 minutes, flipping halfway, until golden and crispy.','Meanwhile, heat oil in a pot. Sauté onion, carrots, potato, and garlic 5 minutes.','Add curry powder/blocks and broth. Simmer 15 minutes until vegetables are tender and sauce thickens. Add soy sauce.','Serve crispy tofu katsu over rice, smothered in curry sauce.']
+  },
+  {
+    id:'turkey-bolognese', title:'Quick Turkey Bolognese', source:'Smitten Kitchen',
+    url:'https://smittenkitchen.com/2020/05/simple-essential-bolognese/',
+    type:'weeknight', cuisine:'Italian', protein:'turkey', activeTime:20, totalTime:40,
+    whyItWorks:'A lighter, faster take on classic Bolognese using turkey instead of the traditional beef/pork. Rich and comforting pasta that the whole family will clean their plates of.',
+    swapNote:'Uses ground turkey instead of traditional beef/pork.',
+    suggestedSide:'Garlic bread + simple arugula salad + grapes',
+    ingredients:{
+      'Proteins':['1.5 lbs ground turkey'],
+      'Produce':['1 onion, finely diced','2 carrots, finely diced','2 stalks celery, finely diced','3 cloves garlic, minced','Fresh basil'],
+      'Pantry':['1 can (28 oz) crushed tomatoes','1/4 cup tomato paste','1/2 cup chicken broth','1 lb pappardelle or rigatoni','2 tbsp olive oil','1 tsp dried Italian seasoning','Salt and pepper'],
+      'Dairy':['Grated Parmesan for serving']
+    },
+    instructions:['Heat olive oil in a large deep skillet. Sauté onion, carrots, and celery (the soffritto) for 5 minutes until softened.','Add ground turkey, breaking apart, and cook until browned, about 6 minutes. Add garlic, cook 30 seconds.','Stir in tomato paste, cook 1 minute. Add crushed tomatoes, broth, and Italian seasoning.','Simmer uncovered 20 minutes, stirring occasionally, until thick and rich. Season with salt and pepper.','Cook pasta, drain. Toss with the sauce.','Serve with fresh basil and plenty of Parmesan.']
+  },
+  {
+    id:'shrimp-tacos-mango', title:'Shrimp Tacos with Mango-Avocado Salsa', source:'The Kitchn',
+    url:'https://www.thekitchn.com/shrimp-tacos-recipe-23471041',
+    type:'weeknight', cuisine:'Mexican', protein:'shrimp', activeTime:20, totalTime:25,
+    whyItWorks:'Shrimp cooks in under 5 minutes — one of the fastest proteins. The mango salsa is sweet and fresh, no heat required. A tropical weeknight escape.',
+    swapNote:'Leo gets fish sticks instead of shrimp (keep some in the freezer).',
+    suggestedSide:'Tortilla chips + honeydew melon slices',
+    ingredients:{
+      'Proteins':['1.5 lbs large shrimp, peeled and deveined','Fish sticks for Leo (from freezer)'],
+      'Produce':['1 ripe mango, diced','1 avocado, diced','1/4 red onion, finely diced','1 jalapeño, seeded and minced (optional)','Fresh cilantro','2 limes','Shredded cabbage'],
+      'Pantry':['1 tbsp olive oil','1 tsp chili powder','1/2 tsp cumin','1/2 tsp garlic powder','Salt and pepper','8 small corn tortillas']
+    },
+    instructions:['Make salsa: toss mango, avocado, red onion, jalapeño, cilantro, juice of 1 lime, and salt. Set aside.','Start Leo\'s fish sticks in the oven per package directions.','Season shrimp with chili powder, cumin, garlic powder, salt, and pepper.','Heat olive oil in a skillet over medium-high. Cook shrimp 2 minutes per side until pink and curled.','Warm tortillas. Fill with shrimp, shredded cabbage, and mango-avocado salsa.','Squeeze remaining lime over top and add extra cilantro.']
+  },
+  {
+    id:'chinese-chicken-lettuce-wraps', title:'Chinese Chicken Lettuce Wraps', source:'The Kitchn',
+    url:'https://www.thekitchn.com/how-to-make-chicken-lettuce-wraps-cooking-lessons-from-the-kitchn-220124',
+    type:'weeknight', cuisine:'Chinese', protein:'chicken', activeTime:20, totalTime:25,
+    whyItWorks:'Lightning-fast and interactive — kids scoop their own lettuce cups. Ground chicken with water chestnuts and hoisin is savory-sweet. No allergens to worry about.',
+    swapNote:null, suggestedSide:'Steamed white rice + pineapple chunks',
+    ingredients:{
+      'Proteins':['1.5 lbs ground chicken'],
+      'Produce':['1 head butter or iceberg lettuce','1 can (8 oz) water chestnuts, drained and diced','3 green onions, sliced','3 cloves garlic, minced','1 tbsp fresh ginger, grated'],
+      'Pantry':['3 tbsp hoisin sauce','2 tbsp soy sauce','1 tbsp rice vinegar','1 tsp sesame oil','1 tbsp vegetable oil'],
+      'Toppings':['Sesame seeds','Sriracha (optional)','Crispy wonton strips (optional)']
+    },
+    instructions:['Heat vegetable oil in a large skillet over high heat. Add ground chicken, breaking apart. Cook 5-6 minutes until browned.','Add garlic, ginger, and water chestnuts. Stir-fry 1 minute.','Add hoisin, soy sauce, rice vinegar, and sesame oil. Toss to coat, cook 2 minutes.','Separate lettuce into cups.','Spoon chicken filling into lettuce cups. Top with scallions, sesame seeds, and optional sriracha.']
+  },
+  {
+    id:'lentil-soup-lemon', title:'Red Lentil Soup with Lemon', source:'NYT Cooking',
+    url:'https://cooking.nytimes.com/recipes/1016062-red-lentil-soup-with-lemon',
+    type:'weeknight', cuisine:'Mediterranean', protein:'vegetarian', activeTime:15, totalTime:35,
+    whyItWorks:'One of NYT Cooking\'s most popular recipes for good reason. Red lentils melt into a creamy, velvety soup — no blending needed. Fully vegetarian and deeply comforting.',
+    swapNote:null, suggestedSide:'Warm pita bread with butter + carrot sticks + grapes',
+    ingredients:{
+      'Proteins':['1.5 cups red lentils, rinsed'],
+      'Produce':['1 large onion, diced','3 cloves garlic, minced','1 lemon (juice)','Fresh cilantro or parsley'],
+      'Pantry':['1 can (14 oz) diced tomatoes','4 cups vegetable or chicken broth','1 tsp cumin','1/2 tsp turmeric','1/2 tsp smoked paprika','2 tbsp olive oil','Salt and pepper'],
+      'Dairy':['Plain yogurt for serving (optional)']
+    },
+    instructions:['Heat olive oil in a large pot. Sauté onion 4 minutes until softened. Add garlic, cumin, turmeric, paprika — cook 30 seconds.','Add lentils, diced tomatoes, and broth. Bring to a boil, then reduce to a simmer.','Cook 20-25 minutes, stirring occasionally, until lentils are completely broken down and soup is thick.','Season with salt, pepper, and a generous squeeze of lemon juice.','Serve in bowls with a swirl of yogurt, a drizzle of olive oil, and fresh herbs.']
+  },
+  {
+    id:'pesto-chicken-pasta', title:'Pesto Chicken Pasta with Sun-Dried Tomatoes', source:'Half Baked Harvest',
+    url:'https://www.halfbakedharvest.com/caesar-pesto-pasta/',
+    type:'weeknight', cuisine:'Italian', protein:'chicken', activeTime:20, totalTime:30,
+    whyItWorks:'Store-bought pesto makes this a near-instant dinner. Sun-dried tomatoes add sweet-savory depth. Pasta + chicken = reliable kid crowd-pleaser.',
+    swapNote:null, suggestedSide:'Mixed green salad with balsamic + strawberries',
+    ingredients:{
+      'Proteins':['1.5 lbs boneless skinless chicken breast, sliced'],
+      'Produce':['2 cups baby spinach','1/3 cup sun-dried tomatoes, sliced','3 cloves garlic, minced','Fresh basil'],
+      'Pantry':['1 lb penne or fusilli','1/2 cup basil pesto (store-bought is fine)','2 tbsp olive oil','Salt and pepper'],
+      'Dairy':['1/4 cup heavy cream','1/2 cup grated Parmesan']
+    },
+    instructions:['Cook pasta according to package. Reserve 1/2 cup pasta water.','Season chicken with salt and pepper. Sear in olive oil over medium-high, 4-5 minutes per side. Slice and set aside.','In the same pan, cook garlic 30 seconds. Add pesto, heavy cream, and a splash of pasta water. Stir until smooth.','Toss in sun-dried tomatoes and baby spinach until wilted.','Add drained pasta and sliced chicken. Toss everything together, adding pasta water as needed.','Serve with fresh basil and Parmesan.']
+  },
+  {
+    id:'tofu-tacos-al-pastor', title:'Tofu Tacos al Pastor', source:'Food52',
+    url:'https://food52.com/recipes/84996-tacos-al-pastor',
+    type:'weeknight', cuisine:'Mexican', protein:'tofu', activeTime:20, totalTime:35,
+    whyItWorks:'All the sweet, tangy, smoky al pastor flavors using marinated tofu instead of the traditional pork. Pineapple salsa makes it fun and tropical.',
+    swapNote:null, suggestedSide:'Mexican street corn (elote) + watermelon cubes',
+    ingredients:{
+      'Proteins':['2 blocks (14 oz each) extra-firm tofu, pressed and sliced into planks'],
+      'Produce':['1 cup fresh pineapple, diced','1/4 red onion, finely diced','Fresh cilantro','2 limes','Shredded cabbage'],
+      'Pantry':['2 tbsp achiote paste or 1 tbsp smoked paprika','1 tbsp chipotle in adobo sauce','2 tbsp orange juice','1 tbsp olive oil','1 tsp cumin','8 small corn tortillas','Salt and pepper'],
+      'Dairy':[]
+    },
+    instructions:['Blend or whisk achiote paste (or smoked paprika), chipotle, orange juice, olive oil, cumin, salt, and pepper into a marinade.','Coat tofu planks in marinade. Let sit 10 minutes (or longer if you have time).','Cook marinated tofu in a hot skillet 4-5 minutes per side until charred and caramelized. Dice into cubes.','Make pineapple salsa: toss diced pineapple, red onion, cilantro, and lime juice.','Warm tortillas. Fill with tofu, shredded cabbage, and pineapple salsa.','Finish with extra cilantro and lime.']
+  },
+  {
+    id:'chicken-gyro-bowls', title:'Chicken Gyro Bowls with Tzatziki', source:'The Kitchn',
+    url:'https://www.thekitchn.com/chicken-gyro-recipe-23320803',
+    type:'weeknight', cuisine:'Greek', protein:'chicken', activeTime:20, totalTime:35,
+    whyItWorks:'Mediterranean spices are warm but never hot. Everything cooks on one sheet pan. The tzatziki-drizzled bowl format makes it easy for kids to eat what they like.',
+    swapNote:null, suggestedSide:'Pita chips + hummus + sliced peaches',
+    ingredients:{
+      'Proteins':['1.5 lbs boneless skinless chicken thighs'],
+      'Produce':['1 pint cherry tomatoes','1 cucumber, diced','1/4 red onion, sliced','Romaine lettuce, chopped','Fresh dill','1 lemon'],
+      'Pantry':['2 tbsp olive oil','1 tsp dried oregano','1 tsp garlic powder','1/2 tsp cumin','1/2 tsp paprika','Salt and pepper','4 cups cooked rice or orzo'],
+      'Dairy':['1 cup tzatziki (store-bought is fine)','1/2 cup crumbled feta']
+    },
+    instructions:['Preheat oven to 425°F.','Season chicken with oregano, garlic powder, cumin, paprika, salt, pepper, and olive oil. Place on a sheet pan with cherry tomatoes.','Roast 20-25 minutes until chicken is cooked through and tomatoes are blistered.','Slice chicken. Assemble bowls: rice, romaine, sliced chicken, roasted tomatoes, cucumber, onion.','Drizzle generously with tzatziki, crumble feta on top, and garnish with dill and lemon.']
+  },
+  {
+    id:'thai-peanut-soup', title:'Thai Peanut Noodle Soup', source:'Half Baked Harvest',
+    url:'https://www.halfbakedharvest.com/thai-peanut-chicken-ramen-noodle-soup/',
+    type:'weeknight', cuisine:'Thai', protein:'chicken', activeTime:20, totalTime:30,
+    whyItWorks:'Peanut butter + coconut milk = the creamiest, most comforting soup. Rice noodles make it fun to slurp. Chicken optional — works great vegetarian with extra tofu.',
+    swapNote:null, suggestedSide:'Prawn crackers + sliced bananas',
+    ingredients:{
+      'Proteins':['1 lb boneless skinless chicken breast, thinly sliced (or 1 block tofu, cubed)'],
+      'Produce':['2 carrots, julienned','1 red bell pepper, sliced','2 cups baby spinach','3 cloves garlic, minced','1 tbsp fresh ginger, grated','Fresh cilantro','1 lime'],
+      'Pantry':['1/4 cup peanut butter','1 can (14 oz) coconut milk','3 cups chicken broth','2 tbsp soy sauce','1 tbsp sriracha','6 oz rice noodles','1 tbsp vegetable oil'],
+      'Toppings':['Chopped peanuts','Sesame seeds','Lime wedges']
+    },
+    instructions:['Heat oil in a large pot. Cook chicken (or tofu) until browned. Remove.','Sauté garlic and ginger 30 seconds. Add peanut butter, coconut milk, broth, soy sauce, and sriracha. Whisk until smooth.','Bring to a simmer. Add carrots and bell pepper, cook 5 minutes.','Add rice noodles and spinach. Simmer 3-4 minutes until noodles are tender.','Return chicken/tofu to pot.','Serve in deep bowls with peanuts, cilantro, sesame seeds, and lime wedges.']
+  },
+  {
+    id:'chicken-piccata', title:'Chicken Piccata', source:'The Kitchn',
+    url:'https://www.thekitchn.com/chicken-piccata-22925601',
+    type:'weeknight', cuisine:'Italian', protein:'chicken', activeTime:20, totalTime:30,
+    whyItWorks:'A restaurant-quality dish in 30 minutes. The lemon-butter-caper sauce is tangy and elegant. Thin chicken cutlets cook in minutes. Kids who like lemon will adore this.',
+    swapNote:null, suggestedSide:'Buttered angel hair pasta + steamed green beans + berries',
+    ingredients:{
+      'Proteins':['4 boneless skinless chicken breasts, pounded thin (or cutlets)'],
+      'Produce':['2 lemons (juice of both, slices from one)','Fresh parsley'],
+      'Pantry':['1/3 cup flour','2 tbsp capers, drained','1/2 cup chicken broth','2 tbsp olive oil','Salt and pepper'],
+      'Dairy':['3 tbsp butter']
+    },
+    instructions:['Dredge chicken cutlets in flour seasoned with salt and pepper.','Heat olive oil and 1 tbsp butter in a large skillet over medium-high. Cook chicken 3-4 minutes per side until golden. Remove to a plate.','Add chicken broth, lemon juice, and capers to the pan. Scrape up any browned bits. Simmer 2 minutes.','Swirl in remaining 2 tbsp butter until sauce is glossy.','Return chicken to the pan, spoon sauce over. Add lemon slices.','Garnish with parsley. Serve with pasta or crusty bread to soak up the sauce.']
+  },
+  {
+    id:'japchae-tofu', title:'Vegetable Japchae with Crispy Tofu', source:'Food52',
+    url:'https://food52.com/recipes/34382-japchae-korean-glass-noodles',
+    type:'weeknight', cuisine:'Korean', protein:'tofu', activeTime:25, totalTime:35,
+    whyItWorks:'Sweet potato glass noodles have a fun, bouncy texture that kids find irresistible. The sesame-soy sauce is savory-sweet. Tofu makes it hearty and fully vegetarian.',
+    swapNote:null, suggestedSide:'Kimchi (mild) + Asian pear slices',
+    ingredients:{
+      'Proteins':['1 block (14 oz) extra-firm tofu, pressed and cubed'],
+      'Produce':['1 carrot, julienned','1 red bell pepper, sliced','2 cups spinach','4 green onions, cut into 2-inch pieces','3 cloves garlic, minced','2 cups shiitake mushrooms, sliced'],
+      'Pantry':['8 oz sweet potato glass noodles (dangmyeon)','3 tbsp soy sauce','2 tbsp sesame oil','1 tbsp brown sugar','1 tbsp rice vinegar','2 tbsp vegetable oil'],
+      'Toppings':['Sesame seeds','Toasted seaweed strips (optional)']
+    },
+    instructions:['Cook glass noodles according to package. Drain, rinse with cold water, and snip with scissors into shorter lengths.','Pan-fry tofu cubes in 1 tbsp vegetable oil until golden and crispy, about 6 minutes. Remove.','In the same pan, heat remaining oil. Stir-fry carrots, bell pepper, and mushrooms 3 minutes. Add spinach and green onions, cook 1 minute.','Whisk soy sauce, sesame oil, brown sugar, and rice vinegar.','Toss noodles, vegetables, and tofu with the sauce. Add garlic, toss again.','Serve topped with sesame seeds. Can be eaten warm or at room temperature.']
+  },
+  // ===================== SUNDAY MEALS =====================
+  {
+    id:'slow-roast-chicken', title:'Slow-Roasted Whole Chicken with Root Vegetables', source:'Smitten Kitchen',
+    url:'https://smittenkitchen.com/2013/07/slow-and-low-dry-rub-oven-chicken/',
+    type:'sunday', cuisine:'American', protein:'chicken', activeTime:20, totalTime:90,
+    whyItWorks:'The quintessential Sunday dinner. Low-and-slow roasting means the chicken is incredibly juicy. Root vegetables cook alongside — a complete one-pan meal.',
+    swapNote:null, suggestedSide:'Warm bread rolls + simple green salad + fruit salad for dessert',
+    ingredients:{
+      'Proteins':['1 whole chicken (4-5 lbs)'],
+      'Produce':['1 lb baby potatoes','3 large carrots, cut into chunks','1 large onion, quartered','1 head garlic, halved crosswise','2 lemons','Fresh thyme and rosemary'],
+      'Pantry':['3 tbsp olive oil','2 tbsp butter, softened','Salt and pepper']
+    },
+    instructions:['Preheat oven to 425°F.','Pat chicken dry and season generously inside and out with salt and pepper. Rub butter under and over the skin.','Stuff the cavity with half a lemon, garlic, and fresh herbs.','Arrange potatoes, carrots, and onion in a roasting pan. Place chicken on top. Squeeze remaining lemon over everything.','Roast at 425°F for 20 minutes, then reduce to 375°F and roast another 50-60 minutes until internal temp reaches 165°F.','Rest 15 minutes before carving. Serve with the pan-roasted vegetables.']
+  },
+  {
+    id:'pizza-night', title:'Homemade Pizza Night', source:'Serious Eats',
+    url:'https://www.seriouseats.com/foolproof-pan-pizza-recipe',
+    type:'sunday', cuisine:'Italian', protein:'vegetarian', activeTime:30, totalTime:75,
+    whyItWorks:'Maximum fun factor — everyone tops their own pizza. No red meat or pork needed with endless veggie and chicken toppings. Leo and Zev will remember these Sundays.',
+    swapNote:null, suggestedSide:'Caesar salad + fruit popsicles for dessert',
+    ingredients:{
+      'Proteins':['Rotisserie chicken, shredded (optional topping)'],
+      'Produce':['1 cup mushrooms, sliced','1 bell pepper, sliced','Fresh basil','Cherry tomatoes','Baby spinach','1 can sliced olives'],
+      'Pantry':['2.25 tsp active dry yeast','3.5 cups all-purpose flour','2 tsp salt','1.5 cups warm water','2 tbsp olive oil + extra for pans','1 cup pizza sauce or marinara'],
+      'Dairy':['2 cups shredded mozzarella','1/2 cup ricotta (optional)','Grated Parmesan']
+    },
+    instructions:['Make the dough: Dissolve yeast in warm water, let sit 5 minutes. Mix flour and salt, add yeast water and olive oil. Stir until shaggy. Cover and let rise 1 hour.','Oil two 9x13 or round pans generously. Divide dough and press into pans. Let rest 15 minutes.','Preheat oven to 450°F.','Set up a topping station: sauce, cheeses, veggies, chicken, herbs.','Let each family member top their section or personal pizza.','Bake 15-20 minutes until crust is golden and cheese is bubbly. Finish with fresh basil.']
+  },
+  {
+    id:'bibimbap-bowls', title:'Korean Bibimbap Bowls', source:'Serious Eats',
+    url:'https://www.seriouseats.com/bibimbap-korean-mixed-rice-recipe',
+    type:'sunday', cuisine:'Korean', protein:'turkey', activeTime:40, totalTime:60,
+    whyItWorks:'A beautiful, colorful bowl where each component is simple but the whole is spectacular. Ground turkey replaces traditional beef. Each person assembles their own.',
+    swapNote:'Uses ground turkey instead of traditional ground beef.',
+    suggestedSide:'Miso soup (instant packets are fine) + Asian pear slices',
+    ingredients:{
+      'Proteins':['1.5 lbs ground turkey','4 eggs'],
+      'Produce':['2 cups spinach','2 carrots, julienned','1 zucchini, julienned','2 cups bean sprouts','4 green onions','4 cloves garlic, minced','1 tbsp fresh ginger, grated'],
+      'Pantry':['4 cups cooked short-grain rice','3 tbsp gochujang','2 tbsp soy sauce','2 tbsp sesame oil','1 tbsp rice vinegar','1 tbsp brown sugar','2 tbsp vegetable oil','Toasted sesame seeds']
+    },
+    instructions:['Prepare the sauce: whisk gochujang, soy sauce, sesame oil, rice vinegar, and brown sugar.','Cook each vegetable separately: sauté spinach with garlic until wilted; stir-fry carrots until tender-crisp; sauté zucchini until lightly golden; blanch bean sprouts. Season each lightly with salt and sesame oil.','Brown the ground turkey with garlic, ginger, and 2 tbsp of the gochujang sauce.','Fry eggs sunny-side up (one per bowl).','Assemble bowls: hot rice on the bottom, arrange veggies and turkey in sections around the bowl, top with a fried egg.','Serve with extra gochujang sauce and sesame seeds. Mix everything together before eating!']
+  },
+  {
+    id:'chicken-enchiladas', title:'Chicken Enchiladas Verdes', source:'The Kitchn',
+    url:'https://www.thekitchn.com/chicken-enchiladas-264494',
+    type:'sunday', cuisine:'Mexican', protein:'chicken', activeTime:30, totalTime:60,
+    whyItWorks:'Tangy green salsa verde is milder than red enchilada sauce. Shredded chicken is Leo- and Zev-approved. Make-ahead friendly — assemble, then bake when ready.',
+    swapNote:null, suggestedSide:'Spanish rice + fresh fruit plate + churros from the store for dessert',
+    ingredients:{
+      'Proteins':['1.5 lbs boneless skinless chicken thighs'],
+      'Produce':['1 lb tomatillos, husked','2 jalapeños (seeded for mild)','1 small onion, quartered','4 cloves garlic','Fresh cilantro','1 avocado','1 lime','Shredded lettuce'],
+      'Pantry':['12 corn tortillas','1 tbsp olive oil','1 tsp cumin','Salt and pepper','Vegetable oil for softening tortillas'],
+      'Dairy':['2 cups shredded Monterey Jack cheese','1/2 cup sour cream']
+    },
+    instructions:['Poach chicken: simmer chicken thighs in salted water for 20 minutes. Shred with two forks.','Make salsa verde: broil tomatillos, jalapeños, onion, and garlic until charred (8-10 minutes). Blend with cilantro, cumin, and salt.','Preheat oven to 375°F. Spread 1/2 cup salsa on the bottom of a 9x13 baking dish.','Warm corn tortillas briefly in oil to make them pliable. Fill each with shredded chicken and a sprinkle of cheese. Roll and place seam-side down.','Pour remaining salsa over the enchiladas. Top with remaining cheese.','Bake 20-25 minutes until bubbly. Top with sour cream, avocado, cilantro, and lime.']
+  },
+  {
+    id:'tom-kha-gai', title:'Thai Coconut Soup (Tom Kha Gai)', source:'Food52',
+    url:'https://food52.com/recipes/12195-thai-coconut-chicken-soup-tom-kha-gai',
+    type:'sunday', cuisine:'Thai', protein:'chicken', activeTime:25, totalTime:45,
+    whyItWorks:'Aromatic and comforting. Coconut milk keeps it creamy and mild. Galangal and lemongrass are fragrant, not spicy. A great rainy-Sunday-afternoon meal.',
+    swapNote:null, suggestedSide:'Steamed jasmine rice + Thai iced tea (decaf for kids) + mango sticky rice for dessert',
+    ingredients:{
+      'Proteins':['1.5 lbs boneless skinless chicken breast, thinly sliced'],
+      'Produce':['8 oz mushrooms, sliced','2 stalks lemongrass, smashed and cut into 2-inch pieces','1-inch piece galangal or ginger, sliced','4 kaffir lime leaves (or lime zest)','Cherry tomatoes, halved','Fresh cilantro','2 limes'],
+      'Pantry':['2 cans (14 oz each) coconut milk','2 cups chicken broth','3 tbsp soy sauce','1 tbsp brown sugar']
+    },
+    instructions:['In a large pot, bring chicken broth, one can of coconut milk, lemongrass, galangal, and lime leaves to a gentle simmer. Cook 10 minutes to infuse.','Add sliced chicken and mushrooms. Simmer 8-10 minutes until chicken is cooked through.','Add remaining coconut milk, soy sauce, and brown sugar. Heat through.','Add cherry tomatoes, cook 2 more minutes.','Remove lemongrass, galangal, and lime leaves.','Finish with a generous squeeze of lime juice and fresh cilantro. Serve with jasmine rice.']
+  },
+  {
+    id:'stuffed-peppers', title:'Mediterranean Stuffed Peppers', source:'Half Baked Harvest',
+    url:'https://www.halfbakedharvest.com/greek-orzo-stuffed-red-peppers/',
+    type:'sunday', cuisine:'Mediterranean', protein:'turkey', activeTime:25, totalTime:60,
+    whyItWorks:'Colorful and impressive-looking but actually simple. Ground turkey replaces the traditional beef. Each pepper is a self-contained meal — fun for the kids.',
+    swapNote:'Uses ground turkey instead of traditional ground beef.',
+    suggestedSide:'Warm pita with tzatziki + fruit salad',
+    ingredients:{
+      'Proteins':['1 lb ground turkey'],
+      'Produce':['6 large bell peppers (mixed colors)','1 small onion, diced','3 cloves garlic, minced','1 cup cherry tomatoes, halved','1 lemon','Fresh parsley'],
+      'Pantry':['1 cup cooked rice or quinoa','1 can (15 oz) chickpeas, drained','1/4 cup sun-dried tomatoes, chopped','1 tsp cumin','1 tsp dried oregano','2 tbsp olive oil','1/2 cup chicken broth','Salt and pepper'],
+      'Dairy':['1 cup crumbled feta cheese']
+    },
+    instructions:['Preheat oven to 375°F.','Cut tops off peppers and remove seeds. Place cut-side up in a baking dish.','Brown ground turkey with onion and garlic. Season with cumin, oregano, salt, and pepper.','Mix turkey with cooked rice, chickpeas, sun-dried tomatoes, half the feta, and lemon juice.','Stuff each pepper generously. Pour chicken broth into the bottom of the dish.','Cover with foil and bake 30 minutes. Remove foil, top with remaining feta and cherry tomatoes. Bake 10 more minutes. Garnish with parsley.']
+  },
+  {
+    id:'chicken-parm', title:'Baked Chicken Parmesan', source:'The Kitchn',
+    url:'https://www.thekitchn.com/baked-chicken-parmesan-recipe-23614786',
+    type:'sunday', cuisine:'Italian', protein:'chicken', activeTime:25, totalTime:50,
+    whyItWorks:'Kid-comfort-food royalty. Baking instead of frying is easier and less messy. Chicken cutlets are universally beloved. Serve with spaghetti for the full experience.',
+    swapNote:null, suggestedSide:'Garlic bread + mixed greens with Italian dressing + gelato for dessert',
+    ingredients:{
+      'Proteins':['4 boneless skinless chicken breasts, pounded thin'],
+      'Produce':['Fresh basil'],
+      'Pantry':['1 cup panko breadcrumbs','1/2 cup all-purpose flour','2 cups marinara sauce','2 tbsp olive oil','1 tsp garlic powder','1 tsp dried Italian seasoning','Salt and pepper','1 lb spaghetti or penne'],
+      'Dairy':['2 eggs, beaten','1 cup shredded mozzarella','1/2 cup grated Parmesan']
+    },
+    instructions:['Preheat oven to 425°F. Line a sheet pan with parchment.','Set up breading station: flour with salt/pepper, beaten eggs, panko mixed with Parmesan, garlic powder, and Italian seasoning.','Dredge each chicken breast in flour, dip in egg, then coat in breadcrumb mixture. Place on sheet pan. Drizzle with olive oil.','Bake 15 minutes until golden. Remove from oven.','Spoon marinara sauce over each cutlet, top with mozzarella.','Return to oven and bake 10 more minutes until cheese is melted. Cook pasta. Serve chicken over pasta with extra marinara, fresh basil, and Parmesan.']
+  },
+  {
+    id:'tofu-pad-thai', title:'Tofu Pad Thai', source:'The Kitchn',
+    url:'https://www.thekitchn.com/pad-thai-recipe-2-23655364',
+    type:'sunday', cuisine:'Thai', protein:'tofu', activeTime:30, totalTime:45,
+    whyItWorks:'A restaurant favorite made at home. Tofu-based so no meat issues at all. The tamarind-based sauce is sweet-sour-salty perfection. Fun to make together as a family.',
+    swapNote:null, suggestedSide:'Thai spring rolls (store-bought, baked) + coconut ice cream for dessert',
+    ingredients:{
+      'Proteins':['1 block (14 oz) extra-firm tofu, pressed and cubed','3 eggs, beaten'],
+      'Produce':['2 cups bean sprouts','4 green onions, cut into 1-inch pieces','3 cloves garlic, minced','1 lime, cut into wedges','Fresh cilantro'],
+      'Pantry':['8 oz flat rice noodles','3 tbsp tamarind paste','2 tbsp soy sauce','2 tbsp brown sugar','1 tbsp rice vinegar','2 tbsp vegetable oil','1 tsp sriracha'],
+      'Toppings':['1/3 cup chopped roasted peanuts','Sesame seeds']
+    },
+    instructions:['Soak rice noodles in warm water for 20-30 minutes until pliable. Drain.','Make pad thai sauce: whisk tamarind paste, soy sauce, brown sugar, rice vinegar, and sriracha.','Heat 1 tbsp oil in a wok over high heat. Fry tofu until golden and crispy, about 6-8 minutes. Remove.','Add remaining oil. Scramble eggs, breaking into small pieces. Add garlic, cook 30 seconds.','Add drained noodles and pad thai sauce. Toss with tongs for 2-3 minutes until noodles absorb the sauce.','Add tofu, bean sprouts, and green onions. Toss everything together.','Serve with chopped peanuts, cilantro, and lime wedges.']
+  },
+  // ===== NEW SUNDAY MEALS =====
+  {
+    id:'chicken-shawarma-platter', title:'Chicken Shawarma Platter with All the Fixings', source:'The Kitchn',
+    url:'https://www.thekitchn.com/chicken-shawarma-267380',
+    type:'sunday', cuisine:'Middle Eastern', protein:'chicken', activeTime:30, totalTime:70,
+    whyItWorks:'A showstopper spread that\'s actually simple — marinate and roast chicken, then set out a mezze platter. The DIY format is perfect for families. Warm spices, zero heat.',
+    swapNote:null, suggestedSide:'Baklava or honey-soaked pastries for dessert',
+    ingredients:{
+      'Proteins':['2 lbs boneless skinless chicken thighs'],
+      'Produce':['1 large red onion, sliced into rings','4 ripe tomatoes, sliced','2 cucumbers, sliced','1 head romaine lettuce','Fresh parsley and mint','2 lemons','Pickled turnips (optional)'],
+      'Pantry':['2 tbsp olive oil','1 tbsp cumin','1 tsp coriander','1 tsp turmeric','1 tsp paprika','1/2 tsp cinnamon','1/4 tsp allspice','1 cup hummus','4-6 pita breads','Salt and pepper'],
+      'Dairy':['1 cup plain yogurt','3 tbsp tahini']
+    },
+    instructions:['Make marinade: mix olive oil, cumin, coriander, turmeric, paprika, cinnamon, allspice, lemon juice, salt, and pepper. Coat chicken, marinate 30 minutes to overnight.','Preheat oven to 425°F. Spread chicken and onion rings on a sheet pan. Roast 25-30 minutes until charred and cooked through.','Make tahini-yogurt sauce: whisk yogurt, tahini, lemon juice, and salt.','Slice chicken. Warm pita breads.','Set out a platter: sliced chicken, hummus, tomatoes, cucumbers, lettuce, pickled turnips, herbs.','Everyone builds their own pita wraps or plates, drizzled with tahini-yogurt sauce.']
+  },
+  {
+    id:'homemade-ramen', title:'Homemade Chicken Ramen', source:'The Kitchn',
+    url:'https://www.thekitchn.com/how-to-make-the-best-ramen-at-home-236345',
+    type:'sunday', cuisine:'Japanese', protein:'chicken', activeTime:35, totalTime:75,
+    whyItWorks:'A labor of love that\'s absolutely worth it. The broth is rich and savory from soy and mirin. Soft-boiled eggs and noodles — this is peak comfort food for all four of you.',
+    swapNote:null, suggestedSide:'Gyoza (store-bought, pan-fried) + mochi ice cream for dessert',
+    ingredients:{
+      'Proteins':['1.5 lbs bone-in chicken thighs','4 eggs (for soft-boiled topping)'],
+      'Produce':['4 green onions, sliced','3 cloves garlic, smashed','2-inch piece ginger, sliced','2 cups baby spinach or bok choy','1 sheet nori (seaweed), cut into strips'],
+      'Pantry':['6 cups chicken broth','3 tbsp soy sauce','2 tbsp mirin','1 tbsp sesame oil','4 portions ramen noodles (fresh or dried)','Salt and white pepper'],
+      'Toppings':['Sesame seeds','Chili oil (optional)','Corn kernels (optional)']
+    },
+    instructions:['Build the broth: Simmer chicken broth with garlic, ginger, soy sauce, mirin, and sesame oil for 30 minutes. Strain out garlic and ginger.','Meanwhile, poach or roast chicken thighs until cooked through (about 25 minutes at 400°F). Shred the meat.','Soft-boil eggs: lower eggs into boiling water, cook exactly 7 minutes. Transfer to ice water. Peel and halve when cool.','Cook ramen noodles according to package. Drain.','Ladle hot broth into deep bowls. Add noodles, shredded chicken, soft-boiled egg halves, spinach/bok choy, scallions, and nori.','Let everyone customize with sesame seeds, chili oil, and corn.']
+  },
+  {
+    id:'turkey-lasagna', title:'Turkey Bolognese Lasagna', source:'Smitten Kitchen',
+    url:'https://smittenkitchen.com/2012/02/lasagna-bolognese/',
+    type:'sunday', cuisine:'Italian', protein:'turkey', activeTime:40, totalTime:90,
+    whyItWorks:'The ultimate Sunday project meal — assemble together, bake, and enjoy the amazing smell filling the house. Turkey Bolognese keeps it Isabel-safe. Leftovers for Monday lunch!',
+    swapNote:'Uses ground turkey instead of traditional beef/pork Bolognese.',
+    suggestedSide:'Caesar salad + garlic bread + tiramisu for dessert (store-bought is fine)',
+    ingredients:{
+      'Proteins':['1.5 lbs ground turkey'],
+      'Produce':['1 onion, finely diced','2 carrots, finely diced','2 stalks celery, finely diced','4 cloves garlic, minced','Fresh basil'],
+      'Pantry':['1 can (28 oz) crushed tomatoes','2 tbsp tomato paste','12 lasagna noodles (no-boil or regular)','2 tbsp olive oil','1 tsp dried Italian seasoning','Salt and pepper'],
+      'Dairy':['2 cups ricotta cheese','2 cups shredded mozzarella','1 cup grated Parmesan','1 egg']
+    },
+    instructions:['Make turkey Bolognese: sauté onion, carrots, celery in olive oil 5 minutes. Add turkey, brown 6 minutes. Add garlic, tomato paste (1 minute), then crushed tomatoes and Italian seasoning. Simmer 20 minutes.','Mix ricotta with egg, half the Parmesan, salt, and pepper.','Preheat oven to 375°F.','Layer in a 9x13 dish: thin layer of sauce, noodles, ricotta mixture, sauce, mozzarella. Repeat 3 times. Top with remaining mozzarella and Parmesan.','Cover with foil. Bake 25 minutes covered, then 20 minutes uncovered until golden and bubbly.','Rest 15 minutes before cutting (this is important!). Garnish with fresh basil.']
+  },
+  {
+    id:'massaman-curry', title:'Thai Massaman Curry with Chicken', source:'Food52',
+    url:'https://food52.com/recipes/84879-massaman-curry',
+    type:'sunday', cuisine:'Thai', protein:'chicken', activeTime:25, totalTime:60,
+    whyItWorks:'The mildest Thai curry — warm spices like cinnamon and cardamom make it aromatic rather than spicy. Potatoes and peanuts give it a hearty, stew-like quality kids love.',
+    swapNote:null, suggestedSide:'Steamed jasmine rice + Thai iced tea + sticky rice with coconut cream for dessert',
+    ingredients:{
+      'Proteins':['2 lbs boneless skinless chicken thighs, cut into large chunks'],
+      'Produce':['1 lb baby potatoes, halved','1 large onion, cut into wedges','2 cloves garlic, minced','1 stalk lemongrass, smashed (optional)','Fresh cilantro','1 lime'],
+      'Pantry':['2-3 tbsp Massaman curry paste','2 cans (14 oz each) coconut milk','1 tbsp soy sauce','2 tbsp brown sugar','1 tbsp tamarind paste','1/3 cup roasted peanuts','2 bay leaves','1 cinnamon stick','4 cups cooked jasmine rice'],
+      'Dairy':[]
+    },
+    instructions:['Heat 2 tbsp of the thick cream from one can of coconut milk in a large pot. Add curry paste, stir 2 minutes until fragrant.','Add chicken pieces, stir to coat in the paste. Cook 3 minutes.','Pour in remaining coconut milk, potatoes, onion, lemongrass, bay leaves, cinnamon stick, soy sauce, brown sugar, and tamarind paste.','Bring to a gentle simmer. Cook 35-40 minutes until potatoes are tender and chicken is very soft.','Remove bay leaves, cinnamon stick, and lemongrass. Stir in peanuts.','Serve over jasmine rice with cilantro and lime wedges.']
+  },
+  {
+    id:'chicken-mole', title:'Chicken Mole Poblano', source:'Bon Appétit',
+    url:'https://www.bonappetit.com/recipe/chicken-mole',
+    type:'sunday', cuisine:'Mexican', protein:'chicken', activeTime:35, totalTime:75,
+    whyItWorks:'Complex, rich, and deeply flavorful without being hot. The chocolate and dried chili sauce is unlike anything else. A real cooking project that rewards the effort. Impressive!',
+    swapNote:null, suggestedSide:'Mexican rice + warm tortillas + churros for dessert',
+    ingredients:{
+      'Proteins':['2 lbs bone-in chicken thighs and drumsticks'],
+      'Produce':['1 onion, quartered','4 cloves garlic','1 ripe plantain or banana','Fresh cilantro','1 lime'],
+      'Pantry':['3 dried ancho chiles, stemmed and seeded','2 dried pasilla chiles, stemmed and seeded','1 can (14 oz) diced tomatoes','1/4 cup sesame seeds','1/4 cup almonds or peanuts','1 oz Mexican chocolate or dark chocolate','1 tsp cumin','1/2 tsp cinnamon','1/4 tsp cloves','2 tbsp vegetable oil','4 cups chicken broth','Salt and pepper','4 cups cooked rice or tortillas'],
+      'Dairy':[]
+    },
+    instructions:['Toast dried chiles in a dry skillet 1-2 minutes. Cover with hot water and soak 20 minutes. Drain.','Toast sesame seeds and almonds in the same dry skillet until golden.','Blend soaked chiles, diced tomatoes, onion, garlic, sesame seeds, almonds, plantain, cumin, cinnamon, cloves, and 1 cup broth until very smooth.','Heat oil in a Dutch oven. Pour in mole sauce (careful, it splatters). Cook 5 minutes, stirring constantly.','Add remaining broth and chocolate. Stir until chocolate melts. Nestle chicken pieces into the sauce.','Cover and simmer 40-45 minutes until chicken is falling-off-the-bone tender.','Serve over rice or with warm tortillas, topped with sesame seeds and cilantro.']
+  }
+];
+
+const INITIAL_AVOID = ['Thai turkey lettuce cups','Ginger salmon bowls','Sweet potato tacos','Korean-inspired ground turkey bowls'];
+
+// ===== STATE =====
+const STATE_KEY = 'mealPlannerState_v3';
+function loadState() {
+  try { const s = localStorage.getItem(STATE_KEY); if (s) return JSON.parse(s); } catch(e) {}
+  return { currentPlan:null, history:[], favorites:[], notes:{}, avoidList:[...INITIAL_AVOID], checkedItems:{}, aiRecipes:[] };
+}
+function saveState() { localStorage.setItem(STATE_KEY, JSON.stringify(state)); }
+let state = loadState();
+let currentTab = 'plan';
+let openRecipeId = null;
+let swappingSlot = null;
+let aiLoading = false;
+
+// ===== HELPERS =====
+function getAllRecipes() { return [...RECIPES, ...state.aiRecipes]; }
+function getRecipe(id) { return getAllRecipes().find(r => r.id === id); }
+function shuffle(arr) { const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function getAvailableRecipes(type, excludeIds) {
+  const avoidLower = state.avoidList.map(a => a.toLowerCase());
+  return getAllRecipes().filter(r =>
+    r.type === type && !excludeIds.includes(r.id) &&
+    !avoidLower.some(a => r.title.toLowerCase().includes(a.split(' ').slice(0,3).join(' ')))
+  );
+}
+
+// ===== PLAN GENERATION =====
+function generatePlan() {
+  const recentIds = state.history.slice(0, 12).map(h => h.id);
+  let weeknightPool = shuffle(getAvailableRecipes('weeknight', recentIds));
+  let sundayPool = shuffle(getAvailableRecipes('sunday', recentIds));
+  if (weeknightPool.length < 4) weeknightPool.push(...shuffle(RECIPES.filter(r => r.type === 'weeknight')));
+  if (sundayPool.length < 1) sundayPool.push(...shuffle(RECIPES.filter(r => r.type === 'sunday')));
+  const days = ['Monday','Tuesday','Wednesday','Thursday'];
+  const plan = {};
+  const usedIds = [];
+  const proteinCounts = {};
+
+  days.forEach(day => {
+    const recipe = weeknightPool.find(r => {
+      if (usedIds.includes(r.id)) return false;
+      const p = r.protein || 'other';
+      return (proteinCounts[p] || 0) < 2;
+    }) || weeknightPool.find(r => !usedIds.includes(r.id)) || weeknightPool[0];
+    plan[day] = recipe.id;
+    usedIds.push(recipe.id);
+    const p = recipe.protein || 'other';
+    proteinCounts[p] = (proteinCounts[p] || 0) + 1;
+  });
+
+  const sun = sundayPool.find(r => {
+    if (usedIds.includes(r.id)) return false;
+    const p = r.protein || 'other';
+    return (proteinCounts[p] || 0) < 2;
+  }) || sundayPool.find(r => !usedIds.includes(r.id)) || sundayPool[0];
+  plan['Sunday'] = sun.id;
+
+  state.currentPlan = plan;
+  const ts = new Date().toISOString().split('T')[0];
+  Object.values(plan).forEach(id => {
+    if (!state.history.find(h => h.id === id && h.date === ts)) state.history.unshift({ id, date: ts });
+  });
+  state.checkedItems = {};
+  saveState();
+}
+
+function getSwapOptions(day) {
+  const currentId = state.currentPlan[day];
+  const type = day === 'Sunday' ? 'sunday' : 'weeknight';
+  const usedIds = Object.values(state.currentPlan);
+  const recentIds = state.history.slice(0, 12).map(h => h.id);
+  let pool = shuffle(getAvailableRecipes(type, [...usedIds, ...recentIds]));
+  if (pool.length === 0) pool = shuffle(getAllRecipes().filter(r => r.type === type && !usedIds.includes(r.id)));
+  if (pool.length === 0) pool = getAllRecipes().filter(r => r.type === type && r.id !== currentId);
+  return pool;
+}
+
+function applySwap(day, recipeId) {
+  state.currentPlan[day] = recipeId;
+  const ts = new Date().toISOString().split('T')[0];
+  if (!state.history.find(h => h.id === recipeId && h.date === ts)) state.history.unshift({ id: recipeId, date: ts });
+  swappingSlot = null; saveState(); render();
+}
+
+function toggleFavorite(id) {
+  const idx = state.favorites.indexOf(id);
+  if (idx >= 0) state.favorites.splice(idx, 1); else state.favorites.push(id);
+  saveState(); render();
+}
+function saveNote(id, text) { state.notes[id] = text; saveState(); }
+
+// ===== AI SURPRISE ME =====
+async function surpriseMe(day) {
+  if (aiLoading) return;
+  aiLoading = true; render();
+  const type = day === 'Sunday' ? 'sunday' : 'weeknight';
+  const maxTime = type === 'sunday' ? '90' : '45';
+  const existingTitles = getAllRecipes().map(r => r.title).join(', ');
+  const prompt = `Generate ONE unique ${type} dinner recipe for a family of 4 (2 adults, 2 kids ages 9 and 11).
+
+HARD CONSTRAINTS:
+- No red meat (beef, lamb) and no pork — chicken, turkey, tofu, shrimp, or vegetarian only
+- If using shrimp/fish, note "Leo gets fish sticks instead" in swapNote
+- Medium spice tolerance
+- No Kung Pao Tofu
+- ${type === 'weeknight' ? 'Active time 30-45 min max' : 'Can take up to 90 min total'}
+- Must be different from these existing recipes: ${existingTitles}
+
+PREFERRED CUISINES: Korean, Mediterranean, Thai, Mexican, Japanese, Italian, Middle Eastern, Vietnamese, Indian, Chinese
+
+Return ONLY valid JSON (no markdown, no backticks) in this exact format:
+{"title":"Recipe Title","source":"Inspired original","cuisine":"Cuisine","activeTime":${type==='weeknight'?25:35},"totalTime":${type==='weeknight'?35:60},"whyItWorks":"One sentence about why this works for the family","swapNote":null,"suggestedSide":"Side suggestion + fruit for kids","ingredients":{"Proteins":["items"],"Produce":["items"],"Pantry":["items"],"Dairy":["items if any"]},"instructions":["Step 1","Step 2","Step 3","Step 4","Step 5"]}`;
+
+  try {
+    const result = await window.cowork.askClaude(prompt);
+    // Parse JSON from the result
+    let json;
+    const jsonMatch = result.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      json = JSON.parse(jsonMatch[0]);
+    } else {
+      throw new Error('No JSON found in response');
+    }
+    // Create a recipe object
+    const aiRecipe = {
+      id: 'ai-' + Date.now(),
+      title: json.title,
+      source: json.source || 'AI-generated',
+      url: null,
+      type: type,
+      cuisine: json.cuisine,
+      activeTime: json.activeTime,
+      totalTime: json.totalTime,
+      whyItWorks: json.whyItWorks,
+      swapNote: json.swapNote,
+      suggestedSide: json.suggestedSide,
+      ingredients: json.ingredients,
+      instructions: json.instructions,
+      isAI: true
+    };
+    state.aiRecipes.push(aiRecipe);
+    applySwap(day, aiRecipe.id);
+    showToast('AI-generated meal added!');
+  } catch(e) {
+    console.error('AI generation failed:', e);
+    showToast('Could not generate a meal — try again or pick from the list.');
+  }
+  aiLoading = false;
+  render();
+}
+
+// ===== SHOPPING LIST =====
+function generateShoppingList() {
+  if (!state.currentPlan) return {};
+  const sections = {};
+  const sectionMap = {
+    'Proteins':'Proteins','Produce':'Produce','Pantry':'Pantry','Dairy':'Dairy & Refrigerated',
+    'Dairy & Toppings':'Dairy & Refrigerated','Toppings':'Pantry','Dairy & Refrigerated':'Dairy & Refrigerated'
+  };
+  Object.values(state.currentPlan).forEach(id => {
+    const recipe = getRecipe(id);
+    if (!recipe) return;
+    Object.entries(recipe.ingredients).forEach(([group, items]) => {
+      const section = sectionMap[group] || 'Pantry';
+      if (!sections[section]) sections[section] = [];
+      items.forEach(item => { if (item && !sections[section].includes(item)) sections[section].push(item); });
+    });
+  });
+  const icons = {'Proteins':'🥩','Produce':'🥬','Dairy & Refrigerated':'🧀','Pantry':'🫙'};
+  const order = ['Proteins','Produce','Dairy & Refrigerated','Pantry'];
+  const sorted = {};
+  order.forEach(s => { if (sections[s]) sorted[`${icons[s]||''} ${s}`] = sections[s].sort(); });
+  return sorted;
+}
+
+function exportShoppingList() {
+  const list = generateShoppingList();
+  let text = 'WEEKLY SHOPPING LIST\n';
+  text += `Generated: ${new Date().toLocaleDateString()}\n`;
+  text += `Meals: ${Object.values(state.currentPlan).map(id => getRecipe(id)?.title || id).join(', ')}\n\n`;
+  Object.entries(list).forEach(([section, items]) => {
+    text += `${section}\n${'─'.repeat(30)}\n`;
+    items.forEach(item => { text += `[ ] ${item}\n`; });
+    text += '\n';
+  });
+  navigator.clipboard.writeText(text).then(() => showToast('Shopping list copied to clipboard!')).catch(() => {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    showToast('Shopping list copied to clipboard!');
+  });
+}
+
+// ===== TOAST =====
+function showToast(msg) { const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2500); }
+
+// ===== RENDER =====
+function render() {
+  const app = document.getElementById('app');
+  const recipeCount = getAllRecipes().length;
+  app.innerHTML = `
+    <div class="header">
+      <h1>Family Meal Planner</h1>
+      <p>Andy, Isabel, Leo & Zev — Weekly Dinner Plan <span class="recipe-count">${recipeCount} recipes</span></p>
+    </div>
+    <div class="tabs">
+      <button class="tab ${currentTab==='plan'?'active':''}" onclick="switchTab('plan')">Meal Plan</button>
+      <button class="tab ${currentTab==='shopping'?'active':''}" onclick="switchTab('shopping')">Shopping List</button>
+      <button class="tab ${currentTab==='favorites'?'active':''}" onclick="switchTab('favorites')">Favorites</button>
+      <button class="tab ${currentTab==='history'?'active':''}" onclick="switchTab('history')">History</button>
+    </div>
+    ${currentTab==='plan'?renderPlan():''}
+    ${currentTab==='shopping'?renderShopping():''}
+    ${currentTab==='favorites'?renderFavorites():''}
+    ${currentTab==='history'?renderHistory():''}`;
+  if (openRecipeId) renderModal();
+}
+
+function renderPlan() {
+  if (!state.currentPlan) {
+    return `<div class="generate-bar"><button class="btn btn-primary" onclick="generateAndRender()">Generate This Week's Plan</button></div>
+      <div class="empty-state"><div class="icon">🍽️</div><p>No meal plan yet. Click above to generate a fresh week of dinners!</p>
+      <p style="font-size:0.78rem;margin-top:8px;color:var(--text-secondary)">Mon–Thu weeknight meals (30–45 min) + one Sunday dinner</p></div>`;
+  }
+  const days = ['Monday','Tuesday','Wednesday','Thursday','Sunday'];
+  let html = `<div class="generate-bar">
+      <button class="btn btn-primary" onclick="generateAndRender()">🔄 New Week</button>
+      <span style="font-size:0.78rem;color:var(--text-secondary)">Click any meal title to see the full recipe</span>
+    </div><div class="week-grid">`;
+  days.forEach(day => {
+    const recipe = getRecipe(state.currentPlan[day]);
+    if (!recipe) return;
+    const isFav = state.favorites.includes(recipe.id);
+    const note = state.notes[recipe.id] || '';
+    const isSunday = day === 'Sunday';
+    const isAI = recipe.isAI;
+    html += `<div class="meal-card ${isAI?'ai-meal':''}">
+        <div class="meal-card-header">
+          <div style="flex:1;min-width:0;">
+            <div class="meal-day ${isSunday?'sunday':''}">${day} ${isSunday?'· Longer Cook':'· Weeknight'}${isAI?'<span class="ai-badge">AI Generated</span>':''}</div>
+            <div class="meal-title" style="cursor:pointer" onclick="openRecipe('${recipe.id}')">${recipe.title}</div>
+            ${recipe.url ? `<a class="meal-source" href="${recipe.url}" target="_blank" rel="noopener">${recipe.source} ↗</a>` : `<span style="font-size:0.78rem;color:var(--purple)">${recipe.source}</span>`}
+            <div class="meal-meta">
+              <span>⏱ Active: ${recipe.activeTime}m</span>
+              <span>⏰ Total: ${recipe.totalTime}m</span>
+              <span>🌍 ${recipe.cuisine}</span>
+            </div>
+          </div>
+          <div class="meal-actions">
+            <button class="btn-icon ${isFav?'fav-btn active':''}" onclick="toggleFavorite('${recipe.id}')" title="${isFav?'Remove from favorites':'Make it again'}">${isFav?'❤️':'🤍'}</button>
+            <button class="btn-icon" onclick="startSwap('${day}')" title="Swap this meal">🔄</button>
+          </div>
+        </div>
+        <div class="meal-why">✅ ${recipe.whyItWorks}</div>
+        ${recipe.swapNote ? `<div class="swap-note">🔀 ${recipe.swapNote}</div>` : ''}
+        <div class="meal-side">🥗 Side suggestion: ${recipe.suggestedSide}</div>
+        <div class="notes-area">
+          <textarea placeholder="Notes (e.g., Leo loved this, add more sauce next time...)" oninput="saveNote('${recipe.id}', this.value)">${note}</textarea>
+        </div>
+        ${swappingSlot === day ? renderSwapPanel(day) : ''}
+      </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function renderSwapPanel(day) {
+  const options = getSwapOptions(day).slice(0, 5);
+  let html = `<div class="swap-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span style="font-size:0.82rem;font-weight:600;">Pick a replacement:</span>
+      <div style="display:flex;gap:4px;">
+        <button class="btn btn-sm btn-magic" onclick="surpriseMe('${day}')" ${aiLoading?'disabled':''}>
+          ${aiLoading ? '<span class="spinner" style="width:12px;height:12px;border-width:1.5px;margin-right:4px;vertical-align:middle"></span>Generating...' : '✨ Surprise Me (AI)'}
+        </button>
+        <button class="btn btn-sm btn-secondary" onclick="cancelSwap()">Cancel</button>
+      </div>
+    </div>`;
+  if (aiLoading) {
+    html += `<div class="ai-loading"><span class="spinner"></span>Generating a brand-new recipe with AI...</div>`;
+  }
+  options.forEach(r => {
+    html += `<div class="swap-option" onclick="applySwap('${day}','${r.id}')">
+        <div>
+          <div style="font-weight:600;font-size:0.88rem;">${r.title}${r.isAI?'<span class="ai-badge">AI</span>':''}</div>
+          <div style="font-size:0.75rem;color:var(--text-secondary)">${r.source} · ${r.activeTime}m active · ${r.cuisine}</div>
+        </div>
+        <span style="font-size:0.75rem;color:var(--accent)">Select →</span>
+      </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function renderShopping() {
+  if (!state.currentPlan) return `<div class="empty-state"><div class="icon">🛒</div><p>Generate a meal plan first to see your shopping list.</p></div>`;
+  const list = generateShoppingList();
+  let html = `<div class="export-bar">
+      <button class="btn btn-primary btn-sm" onclick="exportShoppingList()">📋 Copy to Clipboard (for Instacart / AnyList)</button>
+      <button class="btn btn-secondary btn-sm" onclick="clearChecked()">Clear checks</button>
+    </div>
+    <p style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:12px;">Consolidated list for all ${Object.keys(state.currentPlan).length} meals this week. Check off items as you shop.</p>`;
+  Object.entries(list).forEach(([section, items]) => {
+    html += `<div class="shopping-section"><h3>${section}</h3>`;
+    items.forEach((item, i) => {
+      const key = `${section}-${i}`;
+      const checked = state.checkedItems[key] || false;
+      html += `<div class="shopping-item ${checked?'checked':''}"><input type="checkbox" ${checked?'checked':''} onchange="toggleCheck('${key}')"><span>${item}</span></div>`;
+    });
+    html += '</div>';
+  });
+  return html;
+}
+
+function renderFavorites() {
+  if (state.favorites.length === 0) return `<div class="empty-state"><div class="icon">❤️</div><p>No favorites yet. Hit the heart icon on meals you love to save them here.</p></div>`;
+  let html = `<p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:12px;">Meals your family loved — these will appear as swap options more often.</p>`;
+  state.favorites.forEach(id => {
+    const r = getRecipe(id);
+    if (!r) return;
+    const note = state.notes[id] || '';
+    html += `<div class="history-item"><div>
+        <div class="title" style="cursor:pointer" onclick="openRecipe('${r.id}')">${r.title}${r.isAI?'<span class="ai-badge">AI</span>':''}</div>
+        <div class="meta">${r.source} · ${r.cuisine} · ${r.totalTime}m total</div>
+        ${note ? `<div class="meta" style="font-style:italic;margin-top:2px;">"${note}"</div>` : ''}
+      </div>
+      <div style="display:flex;gap:4px;">
+        <button class="btn btn-sm btn-secondary" onclick="openRecipe('${r.id}')">View</button>
+        <button class="btn btn-sm btn-danger" onclick="toggleFavorite('${r.id}')">Remove</button>
+      </div></div>`;
+  });
+  return html;
+}
+
+function renderHistory() {
+  if (state.history.length === 0) return `<div class="empty-state"><div class="icon">📅</div><p>No meal history yet. Plans you generate will be tracked here.</p></div>`;
+  let html = `<p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:6px;">Recently served meals (newest first). These won't repeat for at least 2 weeks.</p>
+    <div style="margin-bottom:12px;"><button class="btn btn-sm btn-secondary" onclick="clearHistory()">Clear History</button></div>`;
+  const grouped = {};
+  state.history.forEach(h => { if(!grouped[h.date]) grouped[h.date]=[]; grouped[h.date].push(h.id); });
+  Object.entries(grouped).forEach(([date, ids]) => {
+    html += `<div style="font-size:0.78rem;font-weight:700;color:var(--text-secondary);margin:10px 0 4px;text-transform:uppercase;">${new Date(date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}</div>`;
+    ids.forEach(id => {
+      const r = getRecipe(id);
+      if (!r) return;
+      const isFav = state.favorites.includes(id);
+      html += `<div class="history-item"><div>
+          <div class="title">${r.title}${r.isAI?'<span class="ai-badge">AI</span>':''}</div>
+          <div class="meta">${r.source} · ${r.cuisine}</div>
+        </div><button class="btn-icon" onclick="toggleFavorite('${id}')">${isFav?'❤️':'🤍'}</button></div>`;
+    });
+  });
+  return html;
+}
+
+function renderModal() {
+  const recipe = getRecipe(openRecipeId);
+  if (!recipe) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.onclick = e => { if (e.target === overlay) closeModal(); };
+  const sourceLink = recipe.url
+    ? `<a class="meal-source" href="${recipe.url}" target="_blank" rel="noopener">${recipe.source} — View Original Recipe ↗</a>`
+    : `<span style="font-size:0.78rem;color:var(--purple)">${recipe.source}${recipe.isAI?' (AI-generated)':''}</span>`;
+  overlay.innerHTML = `<div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2>${recipe.title}${recipe.isAI?'<span class="ai-badge">AI</span>':''}</h2>
+          ${sourceLink}
+          <div class="meal-meta" style="margin-top:4px;">
+            <span>⏱ Active: ${recipe.activeTime}m</span>
+            <span>⏰ Total: ${recipe.totalTime}m</span>
+            <span>🌍 ${recipe.cuisine}</span>
+          </div>
+        </div>
+        <button class="btn-icon" onclick="closeModal()" style="font-size:1.2rem;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="meal-why" style="margin-bottom:12px;">✅ ${recipe.whyItWorks}</div>
+        ${recipe.swapNote ? `<div class="swap-note" style="margin-bottom:12px;">🔀 ${recipe.swapNote}</div>` : ''}
+        <h3>Ingredients</h3>
+        ${Object.entries(recipe.ingredients).filter(([,items]) => items && items.length > 0).map(([group, items]) => `
+          <div class="ingredient-group"><h4>${group}</h4><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul></div>
+        `).join('')}
+        <h3>Instructions</h3>
+        <div class="instructions"><ol>${recipe.instructions.map(s => `<li>${s}</li>`).join('')}</ol></div>
+        <h3>Suggested Side</h3>
+        <p style="font-size:0.85rem;font-style:italic;">${recipe.suggestedSide}</p>
+        ${recipe.url ? `<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);text-align:center;">
+          <a class="btn btn-primary" href="${recipe.url}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;color:white;">View Full Recipe on ${recipe.source} ↗</a>
+        </div>` : ''}
+      </div></div>`;
+  document.body.appendChild(overlay);
+}
+
+// ===== EVENTS =====
+window.switchTab = t => { currentTab=t; swappingSlot=null; render(); };
+window.generateAndRender = () => { generatePlan(); render(); showToast('Fresh meal plan generated!'); };
+window.openRecipe = id => { openRecipeId=id; renderModal(); };
+window.closeModal = () => { openRecipeId=null; document.querySelector('.modal-overlay')?.remove(); };
+window.openUrl = url => {
+  try {
+    const w = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!w || w.closed) throw 'blocked';
+  } catch(e) {
+    try { window.top.open(url, '_blank'); } catch(e2) {
+      try { window.parent.open(url, '_blank'); } catch(e3) {
+        navigator.clipboard.writeText(url).then(() => {
+          showToast('Link copied to clipboard — paste in your browser');
+        }).catch(() => {
+          prompt('Copy this URL:', url);
+        });
+      }
+    }
+  }
+};
+window.startSwap = day => { swappingSlot=day; render(); };
+window.cancelSwap = () => { swappingSlot=null; render(); };
+window.applySwap = applySwap;
+window.toggleFavorite = id => { toggleFavorite(id); };
+window.saveNote = saveNote;
+window.exportShoppingList = exportShoppingList;
+window.surpriseMe = surpriseMe;
+window.toggleCheck = key => { state.checkedItems[key]=!state.checkedItems[key]; saveState(); render(); };
+window.clearChecked = () => { state.checkedItems={}; saveState(); render(); showToast('Checks cleared'); };
+window.clearHistory = () => { state.history=[]; saveState(); render(); showToast('History cleared'); };
+
+render();
+</script>
+</body>
+</html>
